@@ -83,7 +83,7 @@ LOGIN(DEV,CONF,REQ,CTX)
  . IF ROLE'="" DO SIGNIN^KAIAPP(.DEV,.CONF,.CTX,V,"Unable to start session. Try again.",503) QUIT
  . IF V="phone" DO SIGNIN^KAIAPP(.DEV,.CONF,.CTX,V,"Code incorrect or expired. Check the computer for a new code.",401) QUIT
  . DO SIGNIN^KAIAPP(.DEV,.CONF,.CTX,V,"Owner key incorrect. Try again.",401)
- DO COOKIE(.DEV,.CONF,.CTX,SID,604800,$SELECT(ROLE="phone":"/phone",1:"/desktop"))
+ DO COOKIE(.DEV,.CONF,.CTX,SID,604800,$SELECT(ROLE="phone":"/phone?paired=1",1:"/desktop"))
  QUIT
 ISSUE(ROLE)
  NEW SID,C,NOW,I,NEXT
@@ -98,19 +98,30 @@ ISSUE(ROLE)
  LOCK -^KAI("session")
  QUIT SID
 COOKIE(DEV,CONF,CTX,SID,AGE,PATH)
- NEW H
- SET H("Location")=$SELECT($GET(PATH)="/phone":"/phone",$GET(PATH)="/desktop":"/desktop",1:"/"),H("Cache-Control")="no-store"
+ NEW H,BODY
+ SET BODY=""
+ SET H("Location")=$SELECT($GET(PATH)="/phone?paired=1":"/phone?paired=1",$GET(PATH)="/phone":"/phone",$GET(PATH)="/desktop":"/desktop",1:"/"),H("Cache-Control")="no-store"
  SET H("Set-Cookie")="kai_session="_SID_"; Path=/; Max-Age="_AGE_"; HttpOnly; SameSite=Lax"
  IF $ZTRNLNM("KAI_INSECURE_LOCAL")'="1" SET H("Set-Cookie")=H("Set-Cookie")_"; Secure"
- DO RESPX^MIOHTTP(.DEV,.CONF,303,.H,"",$GET(CTX("request_id")),.CTX)
+ IF $GET(PATH)="/phone?paired=1" DO
+ . SET H("Content-Type")="text/html; charset=utf-8"
+ . SET BODY="<!doctype html><html><head><meta name=""viewport"" content=""width=device-width, initial-scale=1""></head><body><p>Code accepted.</p><p><a href=""/phone?paired=1"">Open my files</a></p></body></html>"
+ DO RESPX^MIOHTTP(.DEV,.CONF,303,.H,BODY,$GET(CTX("request_id")),.CTX)
  QUIT
 ACTIVE(NOW)
  QUIT ($GET(^KAI("pair","code"))?8N)&(+$GET(^KAI("pair","until"))>NOW)&(+$GET(^KAI("pair","tries"))<5)
+CONFIRM(SID)
+ ; Mark a session only after a separate authenticated library request.
+ LOCK +^KAI("session"):2
+ IF '$TEST QUIT
+ IF $GET(^KAI("session",SID,"role"))="phone",+$GET(^KAI("session",SID,"until"))>$$NOW() SET ^KAI("session",SID,"confirmed")=1
+ LOCK -^KAI("session")
+ QUIT
 COUNT(NOW)
  NEW I,N
  SET I="",N=0
  FOR  SET I=$ORDER(^KAI("session",I)) QUIT:I=""  DO
- . IF $GET(^KAI("session",I,"role"))="phone",+$GET(^KAI("session",I,"until"))>NOW SET N=N+1
+ . IF $GET(^KAI("session",I,"role"))="phone",+$GET(^KAI("session",I,"until"))>NOW,+$GET(^KAI("session",I,"confirmed")) SET N=N+1
  QUIT N
 NEWCODE(NOW)
  ; Caller holds the pair lock. Preserve old state if randomness fails.

@@ -61,3 +61,7 @@ All private state is under ^KAI; MIOWS retains its own request/configuration glo
 Run `yottadb -run KAITEST` in a disposable M-mode environment with both routine paths set. See docs/TESTING.md for the network and device acceptance checklist. The desktop upload path was reported working by the owner before this UI update. The new pairing and layout changes still need YottaDB and real-device testing.
 
 References: [MIOWS API](https://github.com/aa-87/MIOWS/blob/main/docs/API.md), [template context security](https://github.com/aa-87/MIOWS/blob/main/docs/TEMPLATE-CONTEXT.md), [deployment](https://github.com/aa-87/MIOWS/blob/main/docs/DEPLOYMENT.md), [KaiOS D-pad guidance](https://developer.kaiostech.com/docs/getting-started/main-concepts/dpad-navigation/).
+
+## Phone download troubleshooting
+
+The phone opens a small Save to phone page first, then uses a named attachment URL with a known Content-Length. No JavaScript or credentials in URLs. The desktop counts a phone session only after an authenticated library request. If the code is accepted but the cookie is missing, the phone shows a diagnostic message; check cookies and that both devices use the same reachable origin. Keep HTTPS and Secure cookies for public deployment. Device-specific download prompts still require real hardware verification.

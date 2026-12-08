@@ -28,6 +28,9 @@ REG(CONF)
  DO POST^MIO("/logout","LOGOUT^KAIAUTH")
  DO POST^MIO("/upload","UPLOAD^KAIFILE")
  DO GET^MIO("/file/:id","DOWNLOAD^KAIFILE")
+ DO GET^MIO("/phone/file/:id","DETAIL^KAIFILE")
+ DO GET^MIO("/save/:id/:name","SAVE^KAIFILE")
+ DO HEAD^MIO("/save/:id/:name","SAVE^KAIFILE")
  DO POST^MIO("/remove/:id","REMOVE^KAIFILE")
  QUIT
 HOME(DEV,CONF,REQ,CTX)
@@ -46,9 +49,11 @@ VIEW(REQ,FORCE)
 PAGE(DEV,CONF,REQ,CTX,FORCE)
  NEW SID,DATA,ERR,ROLE,V
  SET V=$$VIEW(.REQ,FORCE),SID=$$SESSION^KAIAUTH(.REQ)
- IF SID="" DO SIGNIN(.DEV,.CONF,.CTX,V,"",200) QUIT
+ IF SID="" DO  QUIT
+ . IF V="phone",$$QUERY^MIO(.REQ,"paired","")="1" DO SIGNIN(.DEV,.CONF,.CTX,V,"Phone code accepted, but the session cookie was not returned. Check cookies and the HTTPS address, then get a new code.",200) QUIT
+ . DO SIGNIN(.DEV,.CONF,.CTX,V,"",200)
  SET ROLE=$GET(^KAI("session",SID,"role"))
- IF ROLE="phone" SET V="phone"
+ IF ROLE="phone" SET V="phone" DO CONFIRM^KAIAUTH(SID)
  SET DATA("csrf")=$GET(^KAI("session",SID,"csrf"))
  IF V="desktop",ROLE="owner" DO
  . SET DATA("owner")=1,DATA("base")="/desktop"

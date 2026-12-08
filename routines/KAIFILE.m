@@ -102,6 +102,48 @@ DOWNLOAD(DEV,CONF,REQ,CTX)
  DO STREAMEND^MIOHTTP(.DEV)
  LOCK -^KAI("file",I)
  QUIT
+DETAIL(DEV,CONF,REQ,CTX)
+ NEW SID,I,NAME,DATA,ERR
+ SET SID=$$SESSION^KAIAUTH(.REQ)
+ IF SID="" DO SIGNIN^KAIAPP(.DEV,.CONF,.CTX,"phone","Session missing. Enter a new phone code.",401) QUIT
+ SET I=$$PARAM^MIO(.REQ,"id")
+ IF '$$ID(I) DO REPLY^KAIAPP(.DEV,.CONF,.CTX,404,"File not found.") QUIT
+ SET NAME=$GET(^KAI("meta",I,"name"))
+ IF '$$NAME(NAME) DO REPLY^KAIAPP(.DEV,.CONF,.CTX,404,"File not found.") QUIT
+ SET DATA("name")=NAME,DATA("id")=I,DATA("encoded")=$$URL(NAME)
+ SET DATA("size")=$$SIZE(+$GET(^KAI("meta",I,"size")))
+ DO RENDER^MIO(.DEV,.CONF,.CTX,"phone-file",.DATA,.ERR)
+ QUIT
+SAVE(DEV,CONF,REQ,CTX)
+ ; Native browser download with an explicit filename and fixed byte length.
+ ; Keep the desktop /file route unchanged. Never put session credentials in URLs.
+ NEW SID,I,H,NAME,N,J,CH,SIZE,LEN
+ SET SID=$$SESSION^KAIAUTH(.REQ)
+ IF SID="" DO SIGNIN^KAIAPP(.DEV,.CONF,.CTX,"phone","Download session missing. Enter a new phone code.",401) QUIT
+ SET I=$$PARAM^MIO(.REQ,"id")
+ IF '$$ID(I) DO REPLY^KAIAPP(.DEV,.CONF,.CTX,404,"File not found.") QUIT
+ LOCK +^KAI("file",I):3
+ IF '$TEST DO REPLY^KAIAPP(.DEV,.CONF,.CTX,503,"File busy.") QUIT
+ SET NAME=$GET(^KAI("meta",I,"name")),N=+$GET(^KAI("meta",I,"chunks")),SIZE=+$GET(^KAI("meta",I,"size"))
+ IF '$$NAME(NAME)!(N<1)!(SIZE<1) DO  QUIT
+ . LOCK -^KAI("file",I)
+ . DO REPLY^KAIAPP(.DEV,.CONF,.CTX,404,"File not found.")
+ ; Check stored chunks before advertising Content-Length.
+ SET LEN=0
+ FOR J=1:1:N SET LEN=LEN+$ZLENGTH($GET(^KAI("data",I,J)))
+ IF LEN'=SIZE DO  QUIT
+ . LOCK -^KAI("file",I)
+ . DO REPLY^KAIAPP(.DEV,.CONF,.CTX,500,"File is incomplete.")
+ SET H("Content-Type")="application/octet-stream",H("Content-Disposition")="attachment; filename="""_NAME_""""
+ SET H("Content-Length")=SIZE,H("Cache-Control")="private, no-store",H("X-Content-Type-Options")="nosniff"
+ ; Pinned MIOWS RESP merges caller headers after computing default Content-Length.
+ ; Send headers first and then bounded raw chunks; HEAD sends only headers.
+ DO RESPX^MIOHTTP(.DEV,.CONF,200,.H,"",$GET(CTX("request_id")),.CTX)
+ IF $$LOW^MIOHTTP($GET(REQ("method")))'="head" DO
+ . FOR J=1:1:N DO WRITE^MIOSOCK(DEV,$GET(^KAI("data",I,J)))
+ . SET ^TMP($J,"MIOHTTP","RESP","bytes")=+$GET(^TMP($J,"MIOHTTP","RESP","bytes"))+SIZE
+ LOCK -^KAI("file",I)
+ QUIT
 REMOVE(DEV,CONF,REQ,CTX)
  NEW SID,FORM,I
  SET SID=$$SESSION^KAIAUTH(.REQ)

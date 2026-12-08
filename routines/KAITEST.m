@@ -21,6 +21,7 @@ KAITEST ; Pure helper regression checks, run only in disposable environment
  DO ASSERT($$VIEW^KAIAPP(.REQ,"phone")="phone","manual phone",.FAIL)
  DO ASSERT($$SIZE^KAIFILE(1024)="1.0 KB","size KB",.FAIL)
  DO ASSERT($$SIZE^KAIFILE(1048576)="1.0 MB","size MB",.FAIL)
+ DO ASSERT($$URL^KAIFILE("My Song.mp3")="My%20Song.mp3","download filename",.FAIL)
  IF FAIL WRITE FAIL," failed",! ZHALT 1
  WRITE "Helper tests passed",!
  QUIT

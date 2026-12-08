@@ -12,3 +12,9 @@ Use a fresh dedicated database, M-mode and the pinned MIOWS revision. Compile ev
 - Review external catalog integration separately: use authorized downloadable audio sources, verify per-track licenses, avoid arbitrary URL proxying and impose network/size limits.
 
 Known limits: browser may reserve D-pad events, native download prompt varies, no forced storage directory, no range resume, no public catalog, no multi-user isolation, no automated integration CI yet. Shared login throttle is acceptable for a personal instance but may be abused to deny access; put deployment behind appropriate network controls. Rotate owner key and clear sessions offline when needed.
+
+## Phone session and download compatibility
+
+- Pair on an actual phone and confirm the desktop count increases only after the phone successfully requests its library with the session cookie. Disable cookies and verify `/phone?paired=1` explains the missing session. Existing phone sessions are confirmed when they next open the library.
+- From a paired phone, select a file and verify `/phone/file/:id` renders an HTML save screen. Select Download file. `/save/:id/:name` must require a session, return an attachment with an explicit filename, application/octet-stream and exact Content-Length, not chunked transfer encoding. HEAD must return headers only. Compare bytes and SHA-256 against the original. Check the native Downloads folder. Test missing cookie, filename with spaces, and a second download on the same connection. Desktop `/file/:id` remains unchanged.
+- If the desktop is on localhost, use a reachable HTTPS origin on the phone (not localhost). For isolated LAN HTTP testing only, start with KAI_INSECURE_LOCAL=1; do not disable Secure cookies on an internet deployment.
