@@ -1,0 +1,49 @@
+name: KaiOS regression tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile-and-test:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout pinned MIOWS
+        uses: actions/checkout@v4
+        with:
+          repository: aa-87/MIOWS
+          ref: 89eddb3a664b3e3e8f6f957beb4a71d4b0511555
+          path: vendor/MIOWS
+      - name: Install YottaDB
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl ca-certificates file libicu-dev libncurses5-dev libreadline-dev libssl-dev libjansson-dev libconfig-dev libelf-dev tcsh
+          curl --fail --show-error --location https://download.yottadb.com/ydbinstall.sh -o "$RUNNER_TEMP/ydbinstall.sh"
+          sudo bash "$RUNNER_TEMP/ydbinstall.sh" --utf8 default --installdir /opt/yottadb/ci --verbose r2.02
+      - name: Compile every application routine and run helper tests
+        shell: bash
+        run: |
+          set -eo pipefail
+          work=$(mktemp -d "$RUNNER_TEMP/kaios.XXXXXXXX")
+          trap 'rm -rf -- "$work"' EXIT
+          mkdir -p "$work/routines"
+          cp routines/*.m vendor/MIOWS/routines/*.m "$work/routines/"
+          export ydb_dir="$work/ydb"
+          unset ydb_gbldir gtmgbldir ydb_routines gtmroutines ydb_tmp gtm_tmp
+          export ydb_chset=M
+          source /opt/yottadb/ci/ydb_env_set
+          [[ "${ydb_gbldir:-}" == "$work/"* ]] || { echo "Refusing non-isolated database"; exit 2; }
+          export ydb_routines="$work/routines ${ydb_routines:-}"
+          export gtmroutines="$ydb_routines"
+          cd "$work/routines"
+          for src in KAI*.m; do
+            echo "Compiling $src"
+            "$ydb_dist/mumps" "$src" 2>&1 | tee "$work/compile.log"
+            if grep -E '%(YDB|GTM)-[EF]-' "$work/compile.log"; then exit 1; fi
+          done
+          yottadb -run KAITEST 2>&1 | tee "$work/test.log"
+          grep -Fx 'Helper tests passed' "$work/test.log"
+          if grep -E 'FAIL:|%(YDB|GTM)-[EF]-' "$work/test.log"; then exit 1; fi

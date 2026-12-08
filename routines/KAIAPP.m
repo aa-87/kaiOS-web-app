@@ -40,12 +40,12 @@ DESKTOP(DEV,CONF,REQ,CTX)
  DO PAGE(.DEV,.CONF,.REQ,.CTX,"desktop")
  QUIT
 VIEW(REQ,FORCE)
- IF FORCE="phone"!(FORCE="desktop") QUIT FORCE
- IF $LOW^MIOHTTP($HEADER^MIO(.REQ,"User-Agent"))["kaios" QUIT "phone"
+ IF (FORCE="phone")!(FORCE="desktop") QUIT FORCE
+ IF $$LOW^MIOHTTP($$HEADER^MIO(.REQ,"User-Agent"))["kaios" QUIT "phone"
  QUIT "desktop"
 PAGE(DEV,CONF,REQ,CTX,FORCE)
  NEW SID,DATA,ERR,ROLE,V
- SET V=$VIEW(.REQ,FORCE),SID=$SESSION^KAIAUTH(.REQ)
+ SET V=$$VIEW(.REQ,FORCE),SID=$$SESSION^KAIAUTH(.REQ)
  IF SID="" DO SIGNIN(.DEV,.CONF,.CTX,V,"",200) QUIT
  SET ROLE=$GET(^KAI("session",SID,"role"))
  IF ROLE="phone" SET V="phone"
@@ -53,7 +53,7 @@ PAGE(DEV,CONF,REQ,CTX,FORCE)
  IF V="desktop",ROLE="owner" DO
  . SET DATA("owner")=1,DATA("base")="/desktop"
  . DO PAIRINFO^KAIAUTH(.DATA,1)
- ELSE  SET DATA("base")="/phone"
+ IF V="phone" SET DATA("base")="/phone"
  DO LIST^KAIFILE(.REQ,.DATA)
  DO RENDER^MIO(.DEV,.CONF,.CTX,V_"-home",.DATA,.ERR)
  QUIT

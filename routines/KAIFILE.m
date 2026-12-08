@@ -31,8 +31,8 @@ LIST(REQ,DATA)
  . SET C=C+1
  . QUIT:C>8
  . SET DATA("items",C,"id")=I,DATA("items",C,"name")=NAME
- . SET DATA("items",C,"size")=$SIZE(+$GET(^KAI("meta",I,"size")))
- . SET DATA("items",C,"kind")=$SELECT($TYPE(NAME)["audio/":"Music",1:"File")
+ . SET DATA("items",C,"size")=$$SIZE(+$GET(^KAI("meta",I,"size")))
+ . SET DATA("items",C,"kind")=$SELECT($$TYPE(NAME)["audio/":"Music",1:"File")
  . IF $GET(DATA("owner")) SET DATA("items",C,"remove")=1
  IF P>1 SET DATA("prev")=P-1
  IF C>8 SET DATA("next")=P+1
