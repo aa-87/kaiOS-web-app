@@ -49,30 +49,43 @@ CSRF(SID,TOKEN)
  IF '$$HEX(TOKEN,64) QUIT 0
  QUIT $$EQUAL(TOKEN,$GET(^KAI("session",SID,"csrf")))
 LOGIN(DEV,CONF,REQ,CTX)
- NEW FORM,KEY,ROLE,SECRET,NOW,SID
- IF '$$FORM(.REQ,.FORM) DO REPLY^KAIAPP(.DEV,.CONF,.CTX,400,"Invalid form.") QUIT
- SET KEY=$GET(FORM("key")),ROLE="",NOW=$$NOW()
- IF $DATA(FORM("key",0)) DO REPLY^KAIAPP(.DEV,.CONF,.CTX,400,"Invalid form.") QUIT
+ NEW FORM,KEY,ROLE,SECRET,NOW,SID,V
+ SET V=$VIEW^KAIAPP(.REQ,"")
+ IF '$FORM(.REQ,.FORM) DO SIGNIN^KAIAPP(.DEV,.CONF,.CTX,V,"Invalid form.",400) QUIT
+ IF $GET(FORM("view"))="phone"!($GET(FORM("view"))="desktop") SET V=FORM("view")
+ SET KEY=$GET(FORM("key")),ROLE="",SID="",NOW=$NOW()
+ IF $DATA(FORM("key",0)) DO SIGNIN^KAIAPP(.DEV,.CONF,.CTX,V,"Invalid form.",400) QUIT
+ ; Accept only eight digits for phone; legacy forms still work without view.
+ IF '$DATA(FORM("view")),KEY?8N SET V="phone"
+ IF V="phone",KEY'?8N DO SIGNIN^KAIAPP(.DEV,.CONF,.CTX,V,"Enter all 8 digits.",400) QUIT
+ IF V="desktop",'$HEX(KEY,64) DO SIGNIN^KAIAPP(.DEV,.CONF,.CTX,V,"Enter your 64-character owner key.",400) QUIT
  LOCK +^KAI("login"):2
- IF '$TEST DO REPLY^KAIAPP(.DEV,.CONF,.CTX,503,"Try again.") QUIT
+ IF '$TEST DO SIGNIN^KAIAPP(.DEV,.CONF,.CTX,V,"Try again.",503) QUIT
  IF +$GET(^KAI("login","until"))'>NOW KILL ^KAI("login") SET ^KAI("login","until")=NOW+60
  IF +$GET(^KAI("login","tries"))'<10 DO  QUIT
  . LOCK -^KAI("login")
- . DO REPLY^KAIAPP(.DEV,.CONF,.CTX,429,"Too many attempts. Try again in a minute.")
+ . DO SIGNIN^KAIAPP(.DEV,.CONF,.CTX,V,"Too many attempts. Try again in a minute.",429)
  SET ^KAI("login","tries")=$INCREMENT(^KAI("login","tries"))
  SET SECRET=$ZTRNLNM("KAI_OWNER_KEY")
- IF $$HEX(SECRET,64),$$EQUAL(KEY,SECRET) SET ROLE="owner"
- IF ROLE="",KEY?8N DO
+ IF V="desktop",$HEX(SECRET,64),$EQUAL(KEY,SECRET) SET ROLE="owner",SID=$ISSUE(ROLE)
+ IF V="phone" DO
  . LOCK +^KAI("pair"):2
  . IF '$TEST QUIT
- . IF +$GET(^KAI("pair","until"))>NOW,+$GET(^KAI("pair","tries"))<5 DO
+ . IF $ACTIVE(NOW) DO
  . . SET ^KAI("pair","tries")=$INCREMENT(^KAI("pair","tries"))
- . . IF $$EQUAL(KEY,$GET(^KAI("pair","code"))) SET ROLE="phone" KILL ^KAI("pair")
+ . . IF $EQUAL(KEY,$GET(^KAI("pair","code"))) DO
+ . . . SET ROLE="phone",SID=$ISSUE(ROLE)
+ . . . IF SID'="" KILL ^KAI("pair")
  . LOCK -^KAI("pair")
- IF ROLE'="" KILL ^KAI("login")
+ IF SID'="" KILL ^KAI("login")
  LOCK -^KAI("login")
- IF ROLE="" DO REPLY^KAIAPP(.DEV,.CONF,.CTX,401,"Invalid or expired code or key.") QUIT
- SET SID=$$ISSUE(ROLE)
+ IF SID="" DO  QUIT
+ . IF ROLE'="" DO SIGNIN^KAIAPP(.DEV,.CONF,.CTX,V,"Unable to start session. Try again.",503) QUIT
+ . IF V="phone" DO SIGNIN^KAIAPP(.DEV,.CONF,.CTX,V,"Code incorrect or expired. Check the computer for a new code.",401) QUIT
+ . DO SIGNIN^KAIAPP(.DEV,.CONF,.CTX,V,"Owner key incorrect. Try again.",401)
+ DO COOKIE(.DEV,.CONF,.CTX,SID,604800,$SELECT(ROLE="phone":"/phone",1:"/desktop"))
+ QUIT
+ISSUE(ROLE)
  IF SID="" DO REPLY^KAIAPP(.DEV,.CONF,.CTX,503,"Unable to start session.") QUIT
  DO COOKIE(.DEV,.CONF,.CTX,SID,604800)
  QUIT
@@ -88,34 +101,72 @@ ISSUE(ROLE)
  SET ^KAI("session",SID,"until")=NOW+604800
  LOCK -^KAI("session")
  QUIT SID
-COOKIE(DEV,CONF,CTX,SID,AGE)
+COOKIE(DEV,CONF,CTX,SID,AGE,PATH)
  NEW H
- SET H("Location")="/",H("Cache-Control")="no-store"
+ SET H("Location")=$SELECT($GET(PATH)="/phone":"/phone",$GET(PATH)="/desktop":"/desktop",1:"/"),H("Cache-Control")="no-store"
  SET H("Set-Cookie")="kai_session="_SID_"; Path=/; Max-Age="_AGE_"; HttpOnly; SameSite=Lax"
  IF $ZTRNLNM("KAI_INSECURE_LOCAL")'="1" SET H("Set-Cookie")=H("Set-Cookie")_"; Secure"
  DO RESPX^MIOHTTP(.DEV,.CONF,303,.H,"",$GET(CTX("request_id")),.CTX)
  QUIT
+ACTIVE(NOW)
+ QUIT ($GET(^KAI("pair","code"))?8N)&(+$GET(^KAI("pair","until"))>NOW)&(+$GET(^KAI("pair","tries"))<5)
+COUNT(NOW)
+ NEW I,N
+ SET I="",N=0
+ FOR  SET I=$ORDER(^KAI("session",I)) QUIT:I=""  DO
+ . IF $GET(^KAI("session",I,"role"))="phone",+$GET(^KAI("session",I,"until"))>NOW SET N=N+1
+ QUIT N
+NEWCODE(NOW)
+ ; Caller holds the pair lock. Preserve old state if randomness fails.
+ NEW C
+ SET C=$CODE()
+ IF C="" QUIT 0
+ KILL ^KAI("pair")
+ SET ^KAI("pair","code")=C,^KAI("pair","until")=NOW+300,^KAI("pair","tries")=0
+ QUIT 1
+PAIRINFO(DATA,AUTO)
+ NEW NOW,N,OK
+ SET DATA("phonecount")=0,DATA("seconds")=0,DATA("pairstate")="idle"
+ LOCK +^KAI("pair"):2
+ IF '$TEST SET DATA("pairstate")="busy" QUIT
+ SET NOW=$NOW(),N=$COUNT(NOW),DATA("phonecount")=N
+ IF N>0 SET DATA("connected")=1,DATA("pairstate")="connected"
+ ; First visit: make a code automatically only if no paired phone.
+ IF $GET(AUTO),'N,'$ACTIVE(NOW) SET OK=$NEWCODE(NOW)
+ IF $ACTIVE(NOW) DO
+ . SET DATA("code")=$GET(^KAI("pair","code")),DATA("seconds")=+$GET(^KAI("pair","until"))-NOW
+ . SET DATA("pairstate")="waiting"
+ LOCK -^KAI("pair")
+ QUIT
+STATE(DEV,CONF,REQ,CTX)
+ NEW SID,DATA
+ SET SID=$SESSION(.REQ)
+ IF SID="" DO TEXT^MIO(.DEV,.CONF,.CTX,"Sign in first.",401) QUIT
+ IF $GET(^KAI("session",SID,"role"))'="owner" DO TEXT^MIO(.DEV,.CONF,.CTX,"Owner access required.",401) QUIT
+ DO PAIRINFO(.DATA,0)
+ ; Poll never creates or returns a pairing code or session token.
+ DO TEXT^MIO(.DEV,.CONF,.CTX,DATA("pairstate")_"|"_DATA("seconds")_"|"_DATA("phonecount"))
+ QUIT
 PAIR(DEV,CONF,REQ,CTX)
- NEW SID,FORM,C
- SET SID=$$SESSION(.REQ)
+ NEW SID,FORM,OK
+ SET SID=$SESSION(.REQ)
  IF SID="" DO REPLY^KAIAPP(.DEV,.CONF,.CTX,401,"Sign in first.") QUIT
  IF $GET(^KAI("session",SID,"role"))'="owner" DO REPLY^KAIAPP(.DEV,.CONF,.CTX,401,"Owner access required.") QUIT
- IF '$$FORM(.REQ,.FORM) DO REPLY^KAIAPP(.DEV,.CONF,.CTX,400,"Invalid form.") QUIT
- IF '$$CSRF(SID,$GET(FORM("csrf"))) DO REPLY^KAIAPP(.DEV,.CONF,.CTX,400,"Invalid request.") QUIT
- SET C=$$CODE()
- IF C="" DO REPLY^KAIAPP(.DEV,.CONF,.CTX,503,"Unable to create code.") QUIT
+ IF '$FORM(.REQ,.FORM) DO REPLY^KAIAPP(.DEV,.CONF,.CTX,400,"Invalid form.") QUIT
+ IF '$CSRF(SID,$GET(FORM("csrf"))) DO REPLY^KAIAPP(.DEV,.CONF,.CTX,400,"Invalid request.") QUIT
  LOCK +^KAI("pair"):2
  IF '$TEST DO REPLY^KAIAPP(.DEV,.CONF,.CTX,503,"Try again.") QUIT
- KILL ^KAI("pair")
- SET ^KAI("pair","code")=C,^KAI("pair","until")=$$NOW()+300,^KAI("pair","tries")=0
+ SET OK=$NEWCODE($NOW())
  LOCK -^KAI("pair")
- DO REDIRECT^MIO(.DEV,.CONF,.CTX,"/")
+ IF 'OK DO REPLY^KAIAPP(.DEV,.CONF,.CTX,503,"Unable to create code.") QUIT
+ DO REDIRECT^MIO(.DEV,.CONF,.CTX,"/desktop")
  QUIT
 LOGOUT(DEV,CONF,REQ,CTX)
- NEW SID,FORM
- SET SID=$$SESSION(.REQ)
+ NEW SID,FORM,ROLE
+ SET SID=$SESSION(.REQ)
  IF '$$FORM(.REQ,.FORM) DO REPLY^KAIAPP(.DEV,.CONF,.CTX,400,"Invalid form.") QUIT
  IF '$$CSRF(SID,$GET(FORM("csrf"))) DO REPLY^KAIAPP(.DEV,.CONF,.CTX,400,"Invalid request.") QUIT
+ SET ROLE=$GET(^KAI("session",SID,"role"))
  KILL ^KAI("session",SID)
- DO COOKIE(.DEV,.CONF,.CTX,"",0)
+ DO COOKIE(.DEV,.CONF,.CTX,"",0,$SELECT(ROLE="phone":"/phone",1:"/desktop"))
  QUIT

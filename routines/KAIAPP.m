@@ -20,6 +20,9 @@ REG(CONF)
  SET CONF("server","http","defaultResponseHeaders","Referrer-Policy")="no-referrer"
  DO REG^MIOSTATIC(.CONF)
  DO GET^MIO("/","HOME^KAIAPP")
+ DO GET^MIO("/phone","PHONE^KAIAPP")
+ DO GET^MIO("/desktop","DESKTOP^KAIAPP")
+ DO GET^MIO("/pair-state","STATE^KAIAUTH")
  DO POST^MIO("/login","LOGIN^KAIAUTH")
  DO POST^MIO("/pair","PAIR^KAIAUTH")
  DO POST^MIO("/logout","LOGOUT^KAIAUTH")
@@ -28,19 +31,37 @@ REG(CONF)
  DO POST^MIO("/remove/:id","REMOVE^KAIFILE")
  QUIT
 HOME(DEV,CONF,REQ,CTX)
- NEW SID,DATA,ERR,ROLE
- SET SID=$$SESSION^KAIAUTH(.REQ)
- IF SID="" DO RENDER^MIO(.DEV,.CONF,.CTX,"login",.DATA,.ERR) QUIT
+ DO PAGE(.DEV,.CONF,.REQ,.CTX,"")
+ QUIT
+PHONE(DEV,CONF,REQ,CTX)
+ DO PAGE(.DEV,.CONF,.REQ,.CTX,"phone")
+ QUIT
+DESKTOP(DEV,CONF,REQ,CTX)
+ DO PAGE(.DEV,.CONF,.REQ,.CTX,"desktop")
+ QUIT
+VIEW(REQ,FORCE)
+ IF FORCE="phone"!(FORCE="desktop") QUIT FORCE
+ IF $LOW^MIOHTTP($HEADER^MIO(.REQ,"User-Agent"))["kaios" QUIT "phone"
+ QUIT "desktop"
+PAGE(DEV,CONF,REQ,CTX,FORCE)
+ NEW SID,DATA,ERR,ROLE,V
+ SET V=$VIEW(.REQ,FORCE),SID=$SESSION^KAIAUTH(.REQ)
+ IF SID="" DO SIGNIN(.DEV,.CONF,.CTX,V,"",200) QUIT
  SET ROLE=$GET(^KAI("session",SID,"role"))
+ IF ROLE="phone" SET V="phone"
  SET DATA("csrf")=$GET(^KAI("session",SID,"csrf"))
- IF ROLE="owner" DO
- . SET DATA("owner")=1
- . LOCK +^KAI("pair"):2
- . IF '$TEST QUIT
- . IF +$GET(^KAI("pair","until"))>$$NOW^KAIAUTH(),+$GET(^KAI("pair","tries"))<5 SET DATA("code")=$GET(^KAI("pair","code"))
- . LOCK -^KAI("pair")
+ IF V="desktop",ROLE="owner" DO
+ . SET DATA("owner")=1,DATA("base")="/desktop"
+ . DO PAIRINFO^KAIAUTH(.DATA,1)
+ ELSE  SET DATA("base")="/phone"
  DO LIST^KAIFILE(.REQ,.DATA)
- DO RENDER^MIO(.DEV,.CONF,.CTX,"home",.DATA,.ERR)
+ DO RENDER^MIO(.DEV,.CONF,.CTX,V_"-home",.DATA,.ERR)
+ QUIT
+SIGNIN(DEV,CONF,CTX,V,MSG,STATUS)
+ NEW DATA,ERR
+ IF V'="phone" SET V="desktop"
+ IF MSG'="" SET DATA("error")=MSG
+ DO RENDER^MIO(.DEV,.CONF,.CTX,V_"-login",.DATA,.ERR,STATUS)
  QUIT
 REPLY(DEV,CONF,CTX,STATUS,MSG)
  NEW DATA,ERR

@@ -14,7 +14,9 @@
     function next() {
       if (index === files.length) {
         busy = false; button.disabled = false; picker.disabled = false;
-        output.textContent = (files.length - failures) + ' uploaded; ' + failures + ' failed. Refresh to see files.';
+        output.textContent = (files.length - failures) + ' uploaded; ' + failures + ' failed.';
+        if (!failures) { output.textContent += ' Updating your library…'; window.setTimeout(function () { window.location.href = '/desktop'; }, 700); }
+        else { output.textContent += ' Refresh to see successful uploads.'; }
         return;
       }
       var file = files[index++], xhr;
