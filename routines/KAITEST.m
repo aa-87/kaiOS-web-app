@@ -1,5 +1,5 @@
 KAITEST ; Pure helper regression checks, run only in disposable environment
- NEW FAIL,R
+ NEW FAIL,R,REQ
  SET FAIL=0
  DO ASSERT($$NAME^KAIFILE("Song 01.mp3"),"filename",.FAIL)
  DO ASSERT('$$NAME^KAIFILE("../x"),"traversal",.FAIL)
@@ -13,6 +13,14 @@ KAITEST ; Pure helper regression checks, run only in disposable environment
  DO ASSERT($$HEX^KAIAUTH(R,64),"secure random",.FAIL)
  DO ASSERT($$CODE^KAIAUTH()?8N,"pair format",.FAIL)
  DO ASSERT('$$EQUAL^KAIAUTH("123","124"),"comparison",.FAIL)
+ SET REQ("hdr","user-agent")="Mozilla/5.0 (Mobile; rv:48.0) Gecko/48.0 Firefox/48.0 KAIOS/2.5"
+ DO ASSERT($VIEW^KAIAPP(.REQ,"")="phone","KaiOS routing",.FAIL)
+ DO ASSERT($VIEW^KAIAPP(.REQ,"desktop")="desktop","manual desktop",.FAIL)
+ SET REQ("hdr","user-agent")="Mozilla/5.0 Chrome/150"
+ DO ASSERT($VIEW^KAIAPP(.REQ,"")="desktop","desktop routing",.FAIL)
+ DO ASSERT($VIEW^KAIAPP(.REQ,"phone")="phone","manual phone",.FAIL)
+ DO ASSERT($SIZE^KAIFILE(1024)="1.0 KB","size KB",.FAIL)
+ DO ASSERT($SIZE^KAIFILE(1048576)="1.0 MB","size MB",.FAIL)
  IF FAIL WRITE FAIL," failed",! ZHALT 1
  WRITE "Helper tests passed",!
  QUIT

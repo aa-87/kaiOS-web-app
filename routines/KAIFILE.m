@@ -31,11 +31,16 @@ LIST(REQ,DATA)
  . SET C=C+1
  . QUIT:C>8
  . SET DATA("items",C,"id")=I,DATA("items",C,"name")=NAME
- . SET DATA("items",C,"size")=$GET(^KAI("meta",I,"size"))
+ . SET DATA("items",C,"size")=$SIZE(+$GET(^KAI("meta",I,"size")))
+ . SET DATA("items",C,"kind")=$SELECT($TYPE(NAME)["audio/":"Music",1:"File")
  . IF $GET(DATA("owner")) SET DATA("items",C,"remove")=1
  IF P>1 SET DATA("prev")=P-1
  IF C>8 SET DATA("next")=P+1
  QUIT
+SIZE(N)
+ IF N<1024 QUIT N_" B"
+ IF N<1048576 QUIT $JUSTIFY(N/1024,0,1)_" KB"
+ QUIT $JUSTIFY(N/1048576,0,1)_" MB"
 URL(Q)
  NEW I,R
  SET R=""
@@ -114,5 +119,5 @@ REMOVE(DEV,CONF,REQ,CTX)
  . DO REPLY^KAIAPP(.DEV,.CONF,.CTX,503,"File busy.")
  KILL ^KAI("meta",I),^KAI("data",I)
  LOCK -^KAI("file",I),-^KAI("files")
- DO REDIRECT^MIO(.DEV,.CONF,.CTX,"/")
+ DO REDIRECT^MIO(.DEV,.CONF,.CTX,"/desktop")
  QUIT
