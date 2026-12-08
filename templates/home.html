@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Files | Pocket Transfer</title><link rel="stylesheet" href="/public/style.css"></head>
+<body><header>POCKET / TRANSFER</header><main>
+{{#owner}}<section><h1>Send to phone</h1><form action="/pair" method="post"><input type="hidden" name="csrf" value="{{csrf}}"><button type="submit">Create phone code</button></form>{{#code}}<p class="code">{{code}}</p><p>Enter this code on your phone within 5 minutes. One use only.</p>{{/code}}
+<form id="upload"><label for="pick">Choose files (10 MiB each)</label><input type="file" id="pick" multiple required><input type="hidden" id="csrf" value="{{csrf}}"><button type="submit">Upload files</button><p id="progress" role="status" aria-live="polite"></p></form></section>{{/owner}}
+<h1>My files</h1><form action="/" method="get"><label for="search">Find music or files</label><input id="search" name="q" maxlength="60" value="{{q}}" placeholder="Song or filename"><button type="submit">Search</button></form>{{#notice}}<p>{{notice}}</p>{{/notice}}
+<ul class="files">{{#items}}<li><a class="file" href="/file/{{id}}"><strong>{{name}}</strong><small>{{size}} bytes / Download</small></a>{{#remove}}<form action="/remove/{{id}}" method="post" class="remove"><input type="hidden" name="csrf" value="{{csrf}}"><button type="submit">Remove</button></form>{{/remove}}</li>{{/items}}</ul>
+{{^items}}<p>No matching files. Upload from your computer.</p>{{/items}}
+<nav class="pages">{{#prev}}<a href="/?q={{queryurl}}&amp;page={{prev}}">Previous</a>{{/prev}} {{#next}}<a href="/?q={{queryurl}}&amp;page={{next}}">Next</a>{{/next}}</nav>
+<p class="muted">Select a file and follow the browser's save prompt. Downloads are managed by your phone.</p><form action="/logout" method="post"><input type="hidden" name="csrf" value="{{csrf}}"><button type="submit" class="secondary">Sign out</button></form></main>{{#owner}}<script src="/public/upload.js"></script>{{/owner}}</body></html>

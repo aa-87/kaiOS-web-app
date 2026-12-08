@@ -1,0 +1,6 @@
+*.o
+*.dat
+*.gld
+*.mjl
+.env
+vendor/
