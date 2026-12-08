@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="420" viewBox="0 0 960 420" role="img" aria-labelledby="t d">
+<title id="t">Pocket Transfer: Big sound. Small phone.</title><desc id="d">Illustration of desktop upload, eight-digit pairing and a flip phone library.</desc>
+<rect width="960" height="420" rx="24" fill="#0d1026"/>
+<circle cx="865" cy="25" r="154" fill="#251b4c"/><circle cx="80" cy="390" r="130" fill="#13343f"/>
+<g font-family="Arial,sans-serif"><text x="40" y="48" font-size="24" font-weight="bold" fill="#f7f8ff">pocket<tspan fill="#65efc1">transfer.</tspan></text>
+<text x="40" y="91" font-size="32" font-weight="bold" fill="#f7f8ff">Big sound. Small phone.</text>
+<text x="40" y="119" font-size="16" fill="#b3b9d8">Two devices. One private library.</text>
+<rect x="40" y="151" width="320" height="186" rx="14" fill="#171b36" stroke="#7961b6" stroke-width="2"/>
+<rect x="55" y="165" width="290" height="157" rx="7" fill="#202549"/>
+<text x="71" y="191" font-size="12" fill="#a68aff" font-weight="bold">01 / ADD MUSIC</text>
+<rect x="71" y="205" width="258" height="44" rx="7" fill="#173b49"/>
+<text x="83" y="232" fill="#65efc1" font-size="16" font-weight="bold">+ Choose files</text>
+<rect x="71" y="261" width="258" height="41" rx="7" fill="#302451"/>
+<text x="83" y="287" font-size="15" fill="#f7f8ff">My music library</text>
+<path d="M155 337h90l15 12H140z" fill="#4b527e"/>
+<path d="M372 245h55m-10-9 10 9-10 9" fill="none" stroke="#65efc1" stroke-width="3"/>
+<rect x="440" y="185" width="216" height="122" rx="14" fill="#302451" stroke="#7961b6"/>
+<text x="548" y="211" fill="#c8b8ff" font-size="12" text-anchor="middle" font-weight="bold">02 / PAIR WITH 8 DIGITS</text>
+<text x="548" y="253" fill="#ffe36d" font-size="26" font-weight="bold" text-anchor="middle" letter-spacing="3">1234 5678</text>
+<text x="548" y="280" fill="#b3b9d8" font-size="13" text-anchor="middle">Example code</text>
+<path d="M668 245h55m-10-9 10 9-10 9" fill="none" stroke="#65efc1" stroke-width="3"/>
+<rect x="736" y="141" width="171" height="218" rx="19" fill="#252635" stroke="#59618c" stroke-width="2"/>
+<rect x="748" y="154" width="147" height="143" rx="5" fill="#10132b"/>
+<rect x="748" y="154" width="147" height="24" rx="4" fill="#662de2"/>
+<text x="755" y="170" fill="#fff" font-size="10" font-weight="bold">POCKET TRANSFER</text>
+<text x="758" y="196" fill="#65efc1" font-size="10" font-weight="bold">03 / SAVE</text>
+<text x="758" y="215" fill="#fff" font-size="15" font-weight="bold">My music</text>
+<rect x="757" y="224" width="129" height="28" rx="3" fill="#354080" stroke="#ffe36d"/>
+<text x="764" y="242" fill="#fff" font-size="11">Track 01.mp3</text>
+<rect x="757" y="259" width="129" height="25" rx="3" fill="#7139e9"/>
+<text x="821" y="275" fill="#fff" text-anchor="middle" font-size="11">Download ↓</text>
+<circle cx="821" cy="320" r="17" fill="#454861"/><text x="821" y="324" text-anchor="middle" fill="#fff" font-size="11">OK</text>
+<text x="40" y="389" fill="#b3b9d8" font-size="13">Self-hosted · MUMPS · MIOTPL SSR · No required phone JavaScript</text></g></svg>

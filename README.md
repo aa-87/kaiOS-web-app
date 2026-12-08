@@ -1,67 +1,129 @@
-# Pocket Transfer — KaiOS web app
+# Pocket Transfer
 
-A private single-owner file library for a desktop browser and a KaiOS flip phone, built with MUMPS, YottaDB, MIOWS and MIOTPL SSR. No SPA, npm, CDN or additional server runtime.
+**Big sound. Small phone.**
 
-## Run in a dedicated Linux/YottaDB development environment
+Your music belongs with you — even when your phone isn't a smartphone.
 
-Pin MIOWS to the revision reviewed for this application:
+Pocket Transfer is a self-hosted, browser-based file library built for flip phones. Upload music from your computer. Connect your phone with eight digits. Browse and download your files through its own browser. No companion app, USB cable, Bluetooth setup or third-party cloud account is required by Pocket Transfer.
+
+[![KaiOS regression tests](https://github.com/aa-87/kaiOS-web-app/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aa-87/kaiOS-web-app/actions/workflows/ci.yml) ![Backend](https://img.shields.io/badge/backend-MUMPS-7951ef) ![Rendering](https://img.shields.io/badge/rendering-MIOTPL%20SSR-167b68) ![Phone JavaScript](https://img.shields.io/badge/phone%20JavaScript-none-7951ef)
+
+[Quick start](#quick-start) · [User guide](docs/USER-GUIDE.md) · [Deployment](docs/DEPLOYMENT.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Architecture](docs/ARCHITECTURE.md)
+
+![Illustrated Pocket Transfer workflow: computer, eight-digit pairing and flip phone](docs/images/workflow.svg)
+
+*Illustration of the intended workflow, not a device screenshot.*
+
+## A little less smartphone. A lot more music.
+
+Flip phones are great for keeping life simple. Getting files onto one is not always so simple. Pocket Transfer is designed around that gap: a colorful desktop workspace on one side and a small, keypad-friendly library on the other.
+
+| 01 — Add your music | 02 — Connect your phone | 03 — Take it with you |
+| --- | --- | --- |
+| Choose files in your computer browser. Upload them to your private library. | Open the same website on your phone. Enter the eight-digit code from your desktop. | Search your files, choose a track and save it through the phone's browser. |
+
+Once a file is saved successfully, play it using your phone's compatible native player. No streaming subscription or continuous server connection is needed for local playback.
+
+## Two screens. One library.
+
+| Desktop browser | KaiOS / compact browser |
+| --- | --- |
+| Vibrant purple, mint and yellow dashboard | High-contrast layout designed around 240 × 320 |
+| Owner sign-in with a server-generated key | Eight-digit pairing, no owner key to type |
+| Batch selection and sequential upload | Ordinary links and forms; no phone-side JavaScript |
+| Upload progress and automatic refresh after successful batches | Filename search and paginated results |
+| Pairing countdown and confirmed-session status | Dedicated save screen and native browser downloads |
+| Manage and remove files | Read-only access to the shared library |
+
+The backend detects KaiOS in the user agent. Use **/desktop** or **/phone** explicitly to test either layout. Phone-role sessions always receive the compact interface.
+
+## Why Pocket Transfer?
+
+- **Feature phones first.** Separate SSR templates, small result lists, visible focus and native navigation. Not a desktop SPA squeezed onto a tiny display.
+- **Eight digits.** Short-lived, single-use pairing replaces complicated phone login.
+- **Your library, your server.** Files reside in your YottaDB instance; the application requires no third-party identity or storage service.
+- **Pure MUMPS backend.** Built on [MIOWS](https://github.com/aa-87/MIOWS), MIOTPL templates and bounded binary storage.
+- **Music first, files too.** Transfer authorized audio and other files. Search your uploaded library. External music discovery and conversion are planned, not implemented.
+
+## Quick start
+
+Requirements: Linux, YottaDB (CI targets r2.02), Git, OpenSSL for initial key generation, and a dedicated development database.
 
 ```sh
+git clone https://github.com/aa-87/kaiOS-web-app.git
+cd kaiOS-web-app
+mkdir -p vendor
 git clone https://github.com/aa-87/MIOWS.git vendor/MIOWS
 git -C vendor/MIOWS checkout 89eddb3a664b3e3e8f6f957beb4a71d4b0511555
-source /opt/yottadb/current/ydb_env_set
+
+# Use a dedicated, previously prepared YottaDB environment.
 export ydb_chset=M
+source /opt/yottadb/current/ydb_env_set
 export ydb_routines="$PWD/routines $PWD/vendor/MIOWS/routines $ydb_routines"
+
+# First setup only: save the key securely outside the repository.
 export KAI_OWNER_KEY="$(openssl rand -hex 32)"
-# Keep the generated key securely; persist outside the repo if needed.
 printf '%s\n' "$KAI_OWNER_KEY"
-# Only for isolated HTTP development:
+
+# Isolated local HTTP testing ONLY.
 export KAI_INSECURE_LOCAL=1
 yottadb -run serve^KAIAPP
 ```
 
-Run from this repository root. Use a dedicated database/global directory with records large enough for the framework request buffers (see MIOWS deployment and CI setup), and sufficient disk for temporary bodies, journal and the library. Never use a live MIOWS database. The application requires M character mode for byte-exact transfers. Open http://127.0.0.1:9080/ in a desktop browser. The listener binds by port, not interface: firewall it before starting.
+Open http://127.0.0.1:9080/desktop on your computer. Enter the owner key. On the phone, use a reachable address, not localhost. The native listener binds by port, not interface: firewall it before starting.
 
-For remote use, unset KAI_INSECURE_LOCAL, configure a dedicated HTTPS origin with a TLS reverse proxy, block direct access to port 9080 and use a certificate chain your phone trusts. Do not weaken TLS for old phones. Ensure the proxy accepts 10 MiB uploads, allows sufficient time for slow connections, and sends Cache-Control: no-store on private pages and redirects; disable access logs containing private names. Never put an owner key or pairing code in a URL. Restrict this initial release to trusted users and network until integration tests and security review are complete.
+**For remote deployment use HTTPS.** Unset the local test flag, use a trusted TLS reverse proxy and block direct external access to port 9080. Read the [deployment guide](docs/DEPLOYMENT.md).
 
-## Workflow
+Already running Pocket Transfer? Reuse your existing key and database. No re-upload or key regeneration is needed for routine updates.
 
-1. Open the site on your computer and enter your existing owner key. The desktop dashboard automatically displays an eight-digit pairing code when no phone is paired.
-2. On the phone, open the same origin (the desktop shows the `/phone` address). KaiOS browsers get a dedicated code-entry screen automatically; `/phone` also works on other browsers. Enter all eight digits and select Connect. No owner key, username or password on the phone.
-3. Select and upload one or more files on the computer; successful batches refresh the library automatically. Codes last five minutes, have five guesses and are consumed once; the phone gets a separate seven-day session cookie. The desktop polls for pairing status. Use New code if it expires or to pair another phone. Supported filenames are conservative ASCII. Limit: 10 MiB/file, 100 files or 200 MiB total.
-4. Search filenames, select a file and follow the browser download prompt. Use the phone's native music player/file manager to open saved music.
-5. The owner can remove files. Sign out to revoke the current session.
+## Current limits
 
-The library is a single private workspace, not a multi-tenant product. The phone is read-only. Music lookup searches the uploaded library; external music providers, conversion, metadata/tag indexing and automatic local storage access are intentionally not implemented. Upload only files you own or have permission to transfer.
+| Item | Current implementation |
+| --- | --- |
+| Workspace | One owner, shared private library |
+| Phone access | Read-only; search and download |
+| File size | 10 MiB maximum |
+| Library | 100 files or 200 MiB maximum |
+| Files per page | 8 |
+| Pairing | 8 digits, 5 minutes, 5 guesses, single use |
+| Sessions | 7 days unless revoked earlier |
+| Music discovery | Uploaded filename search only |
+| Compatibility | Designed for KaiOS; physical-device validation in progress |
 
-## Browser-specific UI
+Playback depends on supported formats/codecs. Save prompts and storage locations are managed by the browser/OS. Range/resume, phone uploads, independent multi-user libraries and external catalog integrations are not yet implemented.
 
-- `/`: chooses a layout based on the KaiOS user agent (case-insensitive); authenticated phone sessions always use the compact library.
-- `/desktop`: explicit desktop dashboard and owner sign-in.
-- `/phone`: explicit lightweight phone view, useful for testing in a private browser window or on devices without a KaiOS UA.
-- Phone pages have no JavaScript, external fonts, gradients or dependencies. Desktop pages have separate CSS, upload and pairing-status scripts. Browser navigation and downloads remain native.
-- A paired session is valid for seven days; the dashboard counts active phone sessions, not whether a device is currently online. Polling never reveals the code or regenerates it. Refreshing the desktop generates a code if no phone is paired and no valid code exists.
-- If your phone is on another device, do not use 127.0.0.1; use the same reachable HTTPS origin, with a trusted certificate. For isolated LAN HTTP testing only, the existing KAI_INSECURE_LOCAL=1 setting is required for non-Secure cookies. Never expose the raw MIOWS port publicly.
+## Under the hood
 
-No database migration, owner key rotation or re-upload is needed for this update. Stop/restart the application from the same directory and database. If MIOTPL's compiled template cache is stale, clear the app's template cache offline according to MIOWS documentation.
+```mermaid
+flowchart LR
+ D[Desktop browser] --> P[HTTPS reverse proxy]
+ F[KaiOS browser] --> P
+ P --> M[MIOWS]
+ M --> T[MIOTPL SSR]
+ M --> A[KAIAUTH sessions]
+ M --> B[KAIFILE transfers]
+ A --> Y[(YottaDB)]
+ B --> Y
+```
 
-## Architecture
+Pocket Transfer demonstrates MUMPS-powered routing, SSR, authentication, search and binary downloads without an additional Node.js or Python application runtime.
 
-- KAIAPP: MIOWS registration hook, home handler and SSR.
-- KAIAUTH: OS randomness, opaque sessions, owner login and bounded pairing.
-- KAIFILE: validated names, chunked private global storage, pagination, download and deletion.
-- templates/: escaped Mustache pages; no untrusted callable values.
-- public/: separate lightweight phone CSS and vibrant desktop CSS, desktop-only upload and pairing helpers; no script required for phone navigation or downloads.
-- KAITEST: helper tests.
+## Documentation
 
-All private state is under ^KAI; MIOWS retains its own request/configuration globals. Uploads use the native body iterator and 2048-byte storage chunks; only published metadata is listed. Downloads use MIOHTTP chunked streaming with attachment disposition. There is no range/resume yet. Device-specific download behavior, SD-card selection and file picker support are controlled by KaiOS, not the site.
+| Guide | Contents |
+| --- | --- |
+| [User guide](docs/USER-GUIDE.md) | Upload, pair, search, save |
+| [Deployment](docs/DEPLOYMENT.md) | Environment, TLS, updates, backups |
+| [Architecture](docs/ARCHITECTURE.md) | Routes, globals, rendering and transfer protocol |
+| [Troubleshooting](docs/TROUBLESHOOTING.md) | Cookie, pairing, display and download diagnosis |
+| [Testing](docs/TESTING.md) | Compilation, helper tests and device acceptance |
+| [Roadmap](docs/ROADMAP.md) | Current scope and proposed milestones |
+| [Marketing kit](docs/MARKETING.md) | Product positioning, launch copy and outreach |
 
-## Verification
+## Project status
 
-Run `yottadb -run KAITEST` in a disposable M-mode environment with both routine paths set. See docs/TESTING.md for the network and device acceptance checklist. The desktop upload path was reported working by the owner before this UI update. The new pairing and layout changes still need YottaDB and real-device testing.
+The desktop upload flow has been reported working by the project owner. The implementation introducing confirmed phone sessions and fixed-length downloads passed its [GitHub Actions compilation and helper tests](https://github.com/aa-87/kaiOS-web-app/actions). That does not establish full network, physical-device or security validation.
 
-References: [MIOWS API](https://github.com/aa-87/MIOWS/blob/main/docs/API.md), [template context security](https://github.com/aa-87/MIOWS/blob/main/docs/TEMPLATE-CONTEXT.md), [deployment](https://github.com/aa-87/MIOWS/blob/main/docs/DEPLOYMENT.md), [KaiOS D-pad guidance](https://developer.kaiostech.com/docs/getting-started/main-concepts/dpad-navigation/).
+Interested in simpler phones, independent music, self-hosting or MUMPS? Try the project in an isolated environment and share device results through [GitHub Issues](https://github.com/aa-87/kaiOS-web-app/issues).
 
-## Phone download troubleshooting
-
-The phone opens a small Save to phone page first, then uses a named attachment URL with a known Content-Length. No JavaScript or credentials in URLs. The desktop counts a phone session only after an authenticated library request. If the code is accepted but the cookie is missing, the phone shows a diagnostic message; check cookies and that both devices use the same reachable origin. Keep HTTPS and Secure cookies for public deployment. Device-specific download prompts still require real hardware verification.
+Transfer only files you own or are authorized to download and share. Pocket Transfer is an independent project, not affiliated with KaiOS Technologies.
