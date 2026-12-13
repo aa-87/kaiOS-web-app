@@ -24,6 +24,9 @@ REG(CONF)
  DO GET^MIO("/desktop","DESKTOP^KAIAPP")
  DO GET^MIO("/pair-state","STATE^KAIAUTH")
  DO POST^MIO("/login","LOGIN^KAIAUTH")
+ DO POST^MIO("/phone/compat","PAGE^KAICOMP")
+ DO GET^MIO("/phone-ticket/:id/:name","SAVE^KAICOMP")
+ DO HEAD^MIO("/phone-ticket/:id/:name","SAVE^KAICOMP")
  DO POST^MIO("/pair","PAIR^KAIAUTH")
  DO POST^MIO("/logout","LOGOUT^KAIAUTH")
  DO POST^MIO("/upload","UPLOAD^KAIFILE")
@@ -66,6 +69,7 @@ SIGNIN(DEV,CONF,CTX,V,MSG,STATUS)
  NEW DATA,ERR
  IF V'="phone" SET V="desktop"
  IF MSG'="" SET DATA("error")=MSG
+ IF V="phone",MSG["session cookie" SET DATA("compat")=1
  DO RENDER^MIO(.DEV,.CONF,.CTX,V_"-login",.DATA,.ERR,STATUS)
  QUIT
 REPLY(DEV,CONF,CTX,STATUS,MSG)

@@ -66,3 +66,7 @@ Lengths and hashes must match and cmp report no difference. Verify HEAD has no b
 | Notes / pass-fail | |
 
 Record results before claiming support for a specific device.
+
+## Cookie-free mode
+
+With browser cookies disabled, pair using Compatibility mode, list/search/paginate and select a file, then GET/HEAD its ticket URL without cookies. Compare bytes. Test invalid/expired/wrong-file/replaced tickets, expired sessions, logout, direct owner route attempts, and rejection of the form token as a cookie. Verify no library session token appears in URLs, no proxy ticket URLs are logged, and no response is cached. Helper tests cover token mode, ticket scope/replacement and expiry; real-device/native download and network tests remain manual.

@@ -127,3 +127,7 @@ The desktop upload flow has been reported working by the project owner. The impl
 Interested in simpler phones, independent music, self-hosting or MUMPS? Try the project in an isolated environment and share device results through [GitHub Issues](https://github.com/aa-87/kaiOS-web-app/issues).
 
 Transfer only files you own or are authorized to download and share. Pocket Transfer is an independent project, not affiliated with KaiOS Technologies.
+
+## Cookie-free compatibility mode
+
+If the phone accepts the code but fails to return a session cookie, generate a new code, select Compatibility mode on /phone and connect. This optional read-only mode uses POST forms for navigation without cookies or JavaScript. It expires after 30 minutes; reopening the site may require pairing again. Download links use a separate file-scoped bearer ticket valid for up to five minutes, not the library session token. Do not share links; deploy with HTTPS, no caching and no URL logging on the proxy. Normal desktop and phone cookie sessions remain unchanged. Real-device validation is still required.

@@ -117,10 +117,14 @@ DETAIL(DEV,CONF,REQ,CTX)
 SAVE(DEV,CONF,REQ,CTX)
  ; Native browser download with an explicit filename and fixed byte length.
  ; Keep the desktop /file route unchanged. Never put session credentials in URLs.
- NEW SID,I,H,NAME,N,J,CH,SIZE,LEN
+ NEW SID,I
  SET SID=$$SESSION^KAIAUTH(.REQ)
  IF SID="" DO SIGNIN^KAIAPP(.DEV,.CONF,.CTX,"phone","Download session missing. Enter a new phone code.",401) QUIT
  SET I=$$PARAM^MIO(.REQ,"id")
+ DO SEND(.DEV,.CONF,.REQ,.CTX,I)
+ QUIT
+SEND(DEV,CONF,REQ,CTX,I)
+ NEW H,NAME,N,J,CH,SIZE,LEN
  IF '$$ID(I) DO REPLY^KAIAPP(.DEV,.CONF,.CTX,404,"File not found.") QUIT
  LOCK +^KAI("file",I):3
  IF '$TEST DO REPLY^KAIAPP(.DEV,.CONF,.CTX,503,"File busy.") QUIT

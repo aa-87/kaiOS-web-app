@@ -86,3 +86,7 @@ Desktop downloads use STREAMBEGIN/STREAMWRITE/STREAMEND with MIME derived from t
 MIOTPL supports callable-looking values even with escaped interpolation. Validate all user-controlled context, use application-owned template names and avoid raw context dumps. See [MIOWS template security](https://github.com/aa-87/MIOWS/blob/main/docs/TEMPLATE-CONTEXT.md).
 
 The phone uses ordinary links/forms, no privileged storage APIs or client-side binary buffering. Desktop scripts send one File object at a time and poll status. For future authorized catalog integration, avoid arbitrary remote URL fetching and preserve licensing, bounded processing and role checks.
+
+## Optional cookie-free phone path
+
+KAICOMP uses a separately marked phone-only session (30-minute absolute expiry) and carries its opaque token in POST form bodies, not URLs. Normal cookie authentication rejects these sessions. The initial library renders directly after validated pairing; a subsequent authenticated POST confirms the session for desktop status. POST /phone/compat supports list, file and logout. GET/HEAD /phone-ticket/:id/:name?ticket=... accepts a separate random file-scoped bearer capability, at most five minutes and never beyond its parent session. Only the current ticket per form session is valid, permitting native HEAD and GET/retry. Revocation and expired-session cleanup remove the ticket. Ticket URLs are sensitive; HTTPS, no-store, no-referrer, and disabled proxy URL logging are required. Existing owner and cookie phone paths are unchanged.

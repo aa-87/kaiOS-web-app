@@ -48,3 +48,9 @@ After partial upload failure, refresh before retrying; duplicate uploads create 
 ## Report an issue
 
 Use [GitHub Issues](https://github.com/aa-87/kaiOS-web-app/issues). Include app commit, MIOWS revision, YottaDB version and character mode, phone model/firmware/browser, HTTP isolated LAN versus HTTPS, exact failure stage, file extension/size and sanitized logs or screenshots. Do not include keys, pairing codes, session tokens, private filenames, raw global dumps or private network details.
+
+## If the phone accepts the code but never retains cookies
+
+Generate a fresh code on the desktop, open /phone, select Compatibility mode (no cookies), enter the code and Connect. The library should render directly in the login POST response. Use its Search, file, Back to my files and Refresh files buttons, not the browser's address bar. The 30-minute session is read-only and cannot be used as an owner or regular cookie session. A file-specific link expires after five minutes at most; selecting another file replaces it. If the link expires, return to the library and select the file again. Closing the page or navigating away may require a new code. Sign out revokes the session and its ticket.
+
+Keep HTTPS for remote use. Disable proxy/access logs for URLs containing tickets, do not share links, and prevent caching. This mode avoids the cookie dependency; the phone still controls native downloads.

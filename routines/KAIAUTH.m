@@ -36,6 +36,7 @@ SESSION(REQ)
  SET SID=$$COOKIE^MIOAUTHCTX(.REQ,"kai_session")
  IF '$$HEX(SID,64) QUIT ""
  IF +$GET(^KAI("session",SID,"until"))'>$$NOW() QUIT ""
+ IF $GET(^KAI("session",SID,"mode"))="form" QUIT ""
  QUIT SID
 FORM(REQ,FORM)
  NEW RAW,ERR
@@ -49,7 +50,7 @@ CSRF(SID,TOKEN)
  IF '$$HEX(TOKEN,64) QUIT 0
  QUIT $$EQUAL(TOKEN,$GET(^KAI("session",SID,"csrf")))
 LOGIN(DEV,CONF,REQ,CTX)
- NEW FORM,KEY,ROLE,SECRET,NOW,SID,V
+ NEW FORM,KEY,ROLE,SECRET,NOW,SID,V,MODE
  SET V=$$VIEW^KAIAPP(.REQ,"")
  IF '$$FORM(.REQ,.FORM) DO SIGNIN^KAIAPP(.DEV,.CONF,.CTX,V,"Invalid form.",400) QUIT
  IF ($GET(FORM("view"))="phone")!($GET(FORM("view"))="desktop") SET V=FORM("view")
@@ -59,6 +60,8 @@ LOGIN(DEV,CONF,REQ,CTX)
  IF '$DATA(FORM("view")),KEY?8N SET V="phone"
  IF V="phone",KEY'?8N DO SIGNIN^KAIAPP(.DEV,.CONF,.CTX,V,"Enter all 8 digits.",400) QUIT
  IF V="desktop",'$$HEX(KEY,64) DO SIGNIN^KAIAPP(.DEV,.CONF,.CTX,V,"Enter your 64-character owner key.",400) QUIT
+ SET MODE=""
+ IF V="phone",$GET(FORM("compat"))="1",'$DATA(FORM("compat",0)) SET MODE="form"
  LOCK +^KAI("login"):2
  IF '$TEST DO SIGNIN^KAIAPP(.DEV,.CONF,.CTX,V,"Try again.",503) QUIT
  IF +$GET(^KAI("login","until"))'>NOW KILL ^KAI("login") SET ^KAI("login","until")=NOW+60
@@ -74,7 +77,7 @@ LOGIN(DEV,CONF,REQ,CTX)
  . IF $$ACTIVE(NOW) DO
  . . SET ^KAI("pair","tries")=$INCREMENT(^KAI("pair","tries"))
  . . IF $$EQUAL(KEY,$GET(^KAI("pair","code"))) DO
- . . . SET ROLE="phone",SID=$$ISSUE(ROLE)
+ . . . SET ROLE="phone",SID=$$ISSUE(ROLE,MODE)
  . . . IF SID'="" KILL ^KAI("pair")
  . LOCK -^KAI("pair")
  IF SID'="" KILL ^KAI("login")
@@ -83,18 +86,20 @@ LOGIN(DEV,CONF,REQ,CTX)
  . IF ROLE'="" DO SIGNIN^KAIAPP(.DEV,.CONF,.CTX,V,"Unable to start session. Try again.",503) QUIT
  . IF V="phone" DO SIGNIN^KAIAPP(.DEV,.CONF,.CTX,V,"Code incorrect or expired. Check the computer for a new code.",401) QUIT
  . DO SIGNIN^KAIAPP(.DEV,.CONF,.CTX,V,"Owner key incorrect. Try again.",401)
+ IF MODE="form" DO LIBRARY^KAICOMP(.DEV,.CONF,.CTX,SID,"",1) QUIT
  DO COOKIE(.DEV,.CONF,.CTX,SID,604800,$SELECT(ROLE="phone":"/phone?paired=1",1:"/desktop"))
  QUIT
-ISSUE(ROLE)
+ISSUE(ROLE,MODE)
  NEW SID,C,NOW,I,NEXT
  SET SID=$$RANDOM(),C=$$RANDOM(),NOW=$$NOW()
  IF SID=""!(C="") QUIT ""
  LOCK +^KAI("session"):2
  IF '$TEST QUIT ""
  SET I=""
- FOR  SET I=$ORDER(^KAI("session",I)) QUIT:I=""  IF +$GET(^KAI("session",I,"until"))'>NOW KILL ^KAI("session",I)
+ FOR  SET I=$ORDER(^KAI("session",I)) QUIT:I=""  IF +$GET(^KAI("session",I,"until"))'>NOW DO REVOKE^KAICOMP(I)
  SET ^KAI("session",SID,"role")=ROLE,^KAI("session",SID,"csrf")=C
  SET ^KAI("session",SID,"until")=NOW+604800
+ IF ROLE="phone",$GET(MODE)="form" SET ^KAI("session",SID,"mode")="form",^KAI("session",SID,"until")=NOW+1800
  LOCK -^KAI("session")
  QUIT SID
 COOKIE(DEV,CONF,CTX,SID,AGE,PATH)
