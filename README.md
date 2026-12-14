@@ -1,4 +1,10 @@
 # Pocket Transfer
+## - TODO -
+```
+1- Arabic file names
+2- increase 10 MB limit
+
+```
 
 **Big sound. Small phone.**
 
