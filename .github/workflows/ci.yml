@@ -8,7 +8,7 @@ permissions:
 jobs:
   compile-and-test:
     runs-on: ubuntu-22.04
-    timeout-minutes: 15
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - name: Checkout pinned MIOWS
@@ -20,7 +20,7 @@ jobs:
       - name: Install YottaDB
         run: |
           sudo apt-get update
-          sudo apt-get install -y curl ca-certificates file libicu-dev libncurses5-dev libreadline-dev libssl-dev libjansson-dev libconfig-dev libelf-dev tcsh build-essential
+          sudo apt-get install -y curl ca-certificates file libicu-dev libncurses5-dev libreadline-dev libssl-dev libjansson-dev libconfig-dev libelf-dev tcsh
           curl --fail --show-error --location https://download.yottadb.com/ydbinstall.sh -o "$RUNNER_TEMP/ydbinstall.sh"
           sudo bash "$RUNNER_TEMP/ydbinstall.sh" --utf8 default --installdir /opt/yottadb/ci --verbose r2.02
       - name: Compile every application routine and run helper tests
@@ -38,7 +38,6 @@ jobs:
           [[ "${ydb_gbldir:-}" == "$work/"* ]] || { echo "Refusing non-isolated database"; exit 2; }
           export ydb_routines="$work/routines ${ydb_routines:-}"
           export gtmroutines="$ydb_routines"
-          source scripts/crypto-env.sh
           node --check public/upload.js
           cd "$work/routines"
           for src in KAI*.m; do
@@ -46,6 +45,7 @@ jobs:
             "$ydb_dist/mumps" "$src" 2>&1 | tee "$work/compile.log"
             if grep -E '%(YDB|GTM)-[EF]-' "$work/compile.log"; then exit 1; fi
           done
+          yottadb -run BENCH^KAIPBKDF
           yottadb -run KAITEST 2>&1 | tee "$work/test.log"
           grep -Fx 'Helper tests passed' "$work/test.log"
           if grep -E 'FAIL:|%(YDB|GTM)-[EF]-' "$work/test.log"; then exit 1; fi

@@ -1,6 +1,12 @@
 KAITEST ; Pure helper regression checks, run only in disposable environment
  NEW FAIL,R,REQ,S,T,U,A,B,D,L,C,E
  SET FAIL=0
+ DO ASSERT($$READY^KAIACCT(),"crypto self-test",.FAIL)
+ DO ASSERT($$DERIVE^KAIPBKDF("password","salt",1)="120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b","PBKDF2 1",.FAIL)
+ DO ASSERT($$DERIVE^KAIPBKDF("password","salt",4096)="c5e478d59288c841aa530db6845c4c8d962893a001ce4e11a4963873aa98134a","PBKDF2 4096",.FAIL)
+ DO ASSERT($$DERIVE^KAIPBKDF($$REPEAT^MIOSHA256("longpassword",10),$$REPEAT^MIOSHA256("0123456789abcdef",4),2)="703067f4e95ea06ab07e274d0206e8fc0a319aa698f2a0c8cedfb92be8792599","PBKDF2 long key and salt",.FAIL)
+ DO ASSERT($$DERIVE^KAIPBKDF("password","salt",0)="","PBKDF2 invalid count",.FAIL)
+ IF FAIL ZHALT 1
  DO ASSERT($$NAME^KAIFILE("Song 01.mp3"),"filename",.FAIL)
  DO ASSERT('$$NAME^KAIFILE("../x"),"traversal",.FAIL)
  DO ASSERT('$$NAME^KAIFILE("$$RUN^BAD"),"lambda",.FAIL)
@@ -24,6 +30,7 @@ KAITEST ; Pure helper regression checks, run only in disposable environment
  DO ASSERT($$URL^KAIFILE("My Song.mp3")="My%20Song.mp3","download filename",.FAIL)
  ; Session/ticket helper coverage; disposable CI database only.
  SET A="testalice",B="testbob"
+ WRITE "Testing full-cost account hashes",!
  DO ASSERT($$CREATE^KAIACCT(A,"a long password 123"),"create alice",.FAIL)
  DO ASSERT($$CREATE^KAIACCT(B,"another password 456"),"create bob",.FAIL)
  DO ASSERT($$VERIFY^KAIACCT(A,"a long password 123"),"correct password",.FAIL)

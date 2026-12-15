@@ -136,7 +136,7 @@ DOWNLOAD(DEV,CONF,REQ,CTX)
  IF '$$NAME(NAME)!(N<1) DO  QUIT
  . LOCK -^KAI2("lib",A,"file",I)
  . DO REPLY^KAIAPP(.DEV,.CONF,.CTX,404,"File not found.")
- SET H("Content-Type")=$$TYPE(NAME),H("Content-Disposition")=$DISP(NAME)
+ SET H("Content-Type")=$$TYPE(NAME),H("Content-Disposition")=$$DISP(NAME)
  SET H("Cache-Control")="private, no-store",H("X-Content-Type-Options")="nosniff"
  DO STREAMBEGIN^MIOHTTP(.DEV,.CONF,200,.H,$GET(CTX("request_id")),.CTX,"GET")
  FOR J=1:1:N DO STREAMWRITE^MIOHTTP(.DEV,$GET(^KAI2("lib",A,"data",I,J)))
@@ -182,7 +182,7 @@ SEND(DEV,CONF,REQ,CTX,I,A)
  IF LEN'=SIZE DO  QUIT
  . LOCK -^KAI2("lib",A,"file",I)
  . DO REPLY^KAIAPP(.DEV,.CONF,.CTX,500,"File is incomplete.")
- SET H("Content-Type")="application/octet-stream",H("Content-Disposition")=$DISP(NAME)
+ SET H("Content-Type")="application/octet-stream",H("Content-Disposition")=$$DISP(NAME)
  SET H("Content-Length")=SIZE,H("Cache-Control")="private, no-store",H("X-Content-Type-Options")="nosniff"
  ; Pinned MIOWS RESP merges caller headers after computing default Content-Length.
  ; Send headers first and then bounded raw chunks; HEAD sends only headers.

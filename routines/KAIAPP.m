@@ -2,7 +2,7 @@ KAIAPP ; Private KaiOS file transfer application, MIOWS SSR
  QUIT
 serve
  IF $ZCHSET'="M" WRITE "Use ydb_chset=M for binary HTTP.",! QUIT
- IF '$$READY^KAIACCT() WRITE "Password crypto unavailable. Source scripts/crypto-env.sh first.",! QUIT
+ IF '$$READY^KAIACCT() WRITE "Password self-test failed. Check MIOWS routine path and database.",! QUIT
  IF $$RANDOM^KAIAUTH()="" WRITE "Secure randomness unavailable.",! QUIT
  DO serve^MIO(9080,"REG^KAIAPP")
  QUIT

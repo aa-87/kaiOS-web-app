@@ -1,6 +1,6 @@
 # Architecture — 2.0
 
-MIOWS handles HTTP; MIOTPL renders desktop and compact phone HTML. The business logic remains MUMPS. A small OpenSSL external call implements PBKDF2-HMAC-SHA256 with 600,000 iterations. Passwords are counted byte strings, not shell arguments. Random salts and tokens are obtained from the OS. No plaintext password storage.
+MIOWS handles HTTP; MIOTPL renders desktop and compact phone HTML. The business logic remains MUMPS. KAIPBKDF implements PBKDF2-HMAC-SHA256 with 600,000 iterations in M, reusing precomputed inner and outer SHA-256 contexts from MIOWS MIOSHA256 (also used in MIOOS). YottaDB's built-in $ZBITXOR combines byte strings prefixed with the unused-bit count. The stored KDF identifier, ASCII hex salt bytes and lowercase hex digest remain compatible by design. Passwords are counted byte strings, not shell arguments. Random salts and tokens are obtained from the OS. No plaintext password storage.
 
 ## State
 

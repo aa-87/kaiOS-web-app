@@ -17,15 +17,12 @@ PASS(P)
  FOR I=1:1:$ZLENGTH(P) SET B=$ZASCII(P,I) IF (B<32)!(B=127) SET OK=0
  QUIT OK
 HASH(P,S)
- NEW H,$ETRAP
- SET H="",$ETRAP="SET $ECODE="""" QUIT """""
- DO &kai.hash(P,S,.H)
- IF '$$HEX^KAIAUTH(H,64) QUIT ""
- QUIT H
+ ; Keep ASCII hex salt bytes, iteration count and digest format unchanged.
+ IF '$$HEX^KAIAUTH(S,64) QUIT ""
+ QUIT $$DERIVE^KAIPBKDF(P,S,600000)
 READY()
- NEW H
- SET H=$$HASH("test-password","0123456789abcdef0123456789abcdef")
- QUIT $$HEX^KAIAUTH(H,64)
+ QUIT $$READY^KAIPBKDF()
+
 SAME(REQ)
  ; Reject cross-site form submissions when browser supplies origin metadata.
  NEW O,H,F
@@ -47,6 +44,7 @@ RATE(K,A,MAX,WINDOW)
 CREATE(A,P)
  NEW S,H
  IF '$$USER(A)!'$$PASS(P) QUIT 0
+ IF $$EXISTS(A) QUIT 0
  SET S=$$RANDOM^KAIAUTH()
  IF S="" QUIT 0
  SET H=$$HASH(P,S)
@@ -79,13 +77,17 @@ PAGE(DEV,CONF,CTX,MSG,STATUS)
  DO RENDER^MIO(.DEV,.CONF,.CTX,"signup",.DATA,.ERR,STATUS)
  QUIT
 REGISTER(DEV,CONF,REQ,CTX)
- NEW F,A,P
+ NEW F,A,P,OK
  IF '$$FORM^KAIAUTH(.REQ,.F) DO PAGE(.DEV,.CONF,.CTX,"Invalid form.",400) QUIT
  IF '$$SAME(.REQ) DO PAGE(.DEV,.CONF,.CTX,"Invalid request.",400) QUIT
  IF $DATA(F("username",0))!$DATA(F("password",0)) DO PAGE(.DEV,.CONF,.CTX,"Invalid form.",400) QUIT
  SET A=$$LOW^MIOHTTP($GET(F("username"))),P=$GET(F("password"))
  IF '$$USER(A)!'$$PASS(P) DO PAGE(.DEV,.CONF,.CTX,"Use 3-32 username characters and a 12-128 byte password.",400) QUIT
  IF '$$RATE("signup","global",20,60) DO PAGE(.DEV,.CONF,.CTX,"Try again shortly.",429) QUIT
- IF '$$CREATE(A,P) DO PAGE(.DEV,.CONF,.CTX,"Unable to create account. Choose another username or try again.",400) QUIT
+ LOCK +^KAI2("kdf"):0
+ IF '$TEST DO PAGE(.DEV,.CONF,.CTX,"Account service busy. Try again shortly.",503) QUIT
+ SET OK=$$CREATE(A,P)
+ LOCK -^KAI2("kdf")
+ IF 'OK DO PAGE(.DEV,.CONF,.CTX,"Unable to create account. Choose another username or try again.",400) QUIT
  DO REDIRECT^MIO(.DEV,.CONF,.CTX,"/desktop")
  QUIT

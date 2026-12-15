@@ -8,7 +8,7 @@ A self-hosted music and file transfer platform for feature phones, built on [MIO
 
 ## Quick start
 
-Use a dedicated Linux/YottaDB environment in M character mode. Install Git, a C compiler and OpenSSL development headers (Ubuntu/Debian: `sudo apt install build-essential libssl-dev`).
+Use a dedicated Linux/YottaDB environment in M character mode and Git. Password hashing uses the pure M SHA-256 routines already included in MIOWS; no separate crypto helper, compiler or external-call configuration is needed.
 
 ```sh
 git clone https://github.com/aa-87/kaiOS-web-app.git
@@ -19,7 +19,6 @@ git -C vendor/MIOWS checkout 89eddb3a664b3e3e8f6f957beb4a71d4b0511555
 export ydb_chset=M
 source /opt/yottadb/current/ydb_env_set
 export ydb_routines="$PWD/routines $PWD/vendor/MIOWS/routines $ydb_routines"
-source scripts/crypto-env.sh
 # Only for isolated local HTTP testing:
 export KAI_INSECURE_LOCAL=1
 yottadb -run serve^KAIAPP
@@ -38,7 +37,7 @@ The new version does not require KAI_OWNER_KEY or KAI_SECRET_KEY. It stores new 
 | File limit | 100 MB (100,000,000 bytes) |
 | Default account allowance | 500 MB, 100 files |
 | Filenames | Up to 255 UTF-8 bytes, including Arabic; unsafe path/control characters and dollar signs rejected |
-| Passwords | Random salt, PBKDF2-HMAC-SHA256 with 600,000 iterations using a native OpenSSL helper |
+| Passwords | Random salt, PBKDF2-HMAC-SHA256 with 600,000 iterations using pure M and MIOWS MIOSHA256 |
 | Sessions | Desktop 7 days; phone 30 minutes; ticket up to 5 minutes and bounded by session |
 | Search | Uploaded filenames only |
 
@@ -49,3 +48,7 @@ The new accounts and authorization paths require CI and end-to-end verification.
 [Deployment](docs/DEPLOYMENT.md) · [Architecture](docs/ARCHITECTURE.md) · [User guide](docs/USER-GUIDE.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Testing](docs/TESTING.md) · [Roadmap](docs/ROADMAP.md) · [Marketing](docs/MARKETING.md)
 
 [GitHub Actions](https://github.com/aa-87/kaiOS-web-app/actions)
+
+## Password hashing and upgrades
+
+The C helper has been removed. The KDF identifier, ASCII salt encoding, 600,000 iterations and digest format are unchanged; no password reset or library migration is intended. Pure M password hashing may be much slower than the former helper. Run `yottadb -run BENCH^KAIPBKDF` in a disposable database and verify actual login latency and proxy timeouts before deployment. One concurrent HTTP password hash is permitted. Do not expose public signup until performance and security acceptance tests pass.

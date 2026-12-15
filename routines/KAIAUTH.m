@@ -58,7 +58,7 @@ ACCOUNT(SID)
  IF '$$EXISTS^KAIACCT(A) QUIT ""
  QUIT A
 LOGIN(DEV,CONF,REQ,CTX)
- NEW F,V,A,SID,KEY
+ NEW F,V,A,SID,KEY,OK
  SET V=$$VIEW^KAIAPP(.REQ,"")
  IF '$$FORM(.REQ,.F) DO SIGNIN^KAIAPP(.DEV,.CONF,.CTX,V,"Invalid form.",400) QUIT
  IF $GET(F("view"))="phone" SET V="phone"
@@ -76,7 +76,11 @@ LOGIN(DEV,CONF,REQ,CTX)
  IF '$$USER^KAIACCT(A) DO SIGNIN^KAIAPP(.DEV,.CONF,.CTX,V,"Invalid username or password.",401) QUIT
  IF '$$RATE^KAIACCT("login","global",120,60) DO SIGNIN^KAIAPP(.DEV,.CONF,.CTX,V,"Try again shortly.",429) QUIT
  IF '$$RATE^KAIACCT("login-user",A,5,60) DO SIGNIN^KAIAPP(.DEV,.CONF,.CTX,V,"Try again shortly.",429) QUIT
- IF '$$VERIFY^KAIACCT(A,$GET(F("password"))) DO SIGNIN^KAIAPP(.DEV,.CONF,.CTX,V,"Invalid username or password.",401) QUIT
+ LOCK +^KAI2("kdf"):0
+ IF '$TEST DO SIGNIN^KAIAPP(.DEV,.CONF,.CTX,V,"Account service busy. Try again shortly.",503) QUIT
+ SET OK=$$VERIFY^KAIACCT(A,$GET(F("password")))
+ LOCK -^KAI2("kdf")
+ IF 'OK DO SIGNIN^KAIAPP(.DEV,.CONF,.CTX,V,"Invalid username or password.",401) QUIT
  SET SID=$$ISSUE("owner","",A)
  IF SID="" DO SIGNIN^KAIAPP(.DEV,.CONF,.CTX,V,"Unable to start session.",503) QUIT
  DO COOKIE(.DEV,.CONF,.CTX,SID,604800,"/desktop")
