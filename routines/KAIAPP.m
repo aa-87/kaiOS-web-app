@@ -1,10 +1,8 @@
 KAIAPP ; Private KaiOS file transfer application, MIOWS SSR
  QUIT
 serve
- NEW SECRET
- SET SECRET=$ZTRNLNM("KAI_OWNER_KEY")
  IF $ZCHSET'="M" WRITE "Use ydb_chset=M for binary HTTP.",! QUIT
- IF '$$HEX^KAIAUTH(SECRET,64) WRITE "Set KAI_OWNER_KEY to 64 lowercase hex characters.",! QUIT
+ IF '$$READY^KAIACCT() WRITE "Password crypto unavailable. Source scripts/crypto-env.sh first.",! QUIT
  IF $$RANDOM^KAIAUTH()="" WRITE "Secure randomness unavailable.",! QUIT
  DO serve^MIO(9080,"REG^KAIAPP")
  QUIT
@@ -14,16 +12,21 @@ REG(CONF)
  SET CONF("server","static","enabled")=1,CONF("server","static","mount")="/public"
  SET CONF("server","static","root")="public",CONF("server","static","dirListing","enabled")=0
  SET CONF("server","timeouts","readBodyMs")=60
- SET CONF("server","limits","maxBodyBytes")=10485760
+ SET CONF("server","limits","maxBodyBytes")=100000000
+ SET CONF("server","http","readBodyChunkBytes")=32768
+ SET CONF("server","limits","maxBodyScalarBytes")=32768
  SET CONF("server","log","access","enabled")=0
  SET CONF("server","http","defaultResponseHeaders","Cache-Control")="no-store"
  SET CONF("server","http","defaultResponseHeaders","Referrer-Policy")="no-referrer"
+ SET CONF("server","http","defaultResponseHeaders","Content-Security-Policy")="default-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'"
  DO REG^MIOSTATIC(.CONF)
  DO GET^MIO("/","HOME^KAIAPP")
  DO GET^MIO("/phone","PHONE^KAIAPP")
  DO GET^MIO("/desktop","DESKTOP^KAIAPP")
  DO GET^MIO("/pair-state","STATE^KAIAUTH")
  DO POST^MIO("/login","LOGIN^KAIAUTH")
+ DO GET^MIO("/signup","SIGNUP^KAIACCT")
+ DO POST^MIO("/signup","REGISTER^KAIACCT")
  DO POST^MIO("/phone/compat","PAGE^KAICOMP")
  DO GET^MIO("/phone-ticket/:id/:name","SAVE^KAICOMP")
  DO HEAD^MIO("/phone-ticket/:id/:name","SAVE^KAICOMP")
@@ -50,26 +53,24 @@ VIEW(REQ,FORCE)
  IF $$LOW^MIOHTTP($$HEADER^MIO(.REQ,"User-Agent"))["kaios" QUIT "phone"
  QUIT "desktop"
 PAGE(DEV,CONF,REQ,CTX,FORCE)
- NEW SID,DATA,ERR,ROLE,V
- SET V=$$VIEW(.REQ,FORCE),SID=$$SESSION^KAIAUTH(.REQ)
- IF SID="" DO  QUIT
- . IF V="phone",$$QUERY^MIO(.REQ,"paired","")="1" DO SIGNIN(.DEV,.CONF,.CTX,V,"Phone code accepted, but the session cookie was not returned. Check cookies and the HTTPS address, then get a new code.",200) QUIT
- . DO SIGNIN(.DEV,.CONF,.CTX,V,"",200)
- SET ROLE=$GET(^KAI("session",SID,"role"))
- IF ROLE="phone" SET V="phone" DO CONFIRM^KAIAUTH(SID)
- SET DATA("csrf")=$GET(^KAI("session",SID,"csrf"))
- IF V="desktop",ROLE="owner" DO
- . SET DATA("owner")=1,DATA("base")="/desktop"
- . DO PAIRINFO^KAIAUTH(.DATA,1)
- IF V="phone" SET DATA("base")="/phone"
- DO LIST^KAIFILE(.REQ,.DATA)
- DO RENDER^MIO(.DEV,.CONF,.CTX,V_"-home",.DATA,.ERR)
+ NEW SID,DATA,ERR,V,A
+ SET V=$$VIEW(.REQ,FORCE)
+ IF V="phone" DO SIGNIN(.DEV,.CONF,.CTX,V,"",200) QUIT
+ SET SID=$$SESSION^KAIAUTH(.REQ)
+ IF SID="" DO SIGNIN(.DEV,.CONF,.CTX,"desktop","",200) QUIT
+ SET A=$$ACCOUNT^KAIAUTH(SID)
+ IF A="" DO SIGNIN(.DEV,.CONF,.CTX,"desktop","Sign in again.",401) QUIT
+ SET DATA("csrf")=$GET(^KAI2("session",SID,"csrf")),DATA("owner")=1,DATA("account")=A
+ DO PAIRINFO^KAIAUTH(.DATA,1,A)
+ DO STATS^KAIFILE(A,.DATA)
+ DO LIST^KAIFILE(.REQ,.DATA,A)
+ DO RENDER^MIO(.DEV,.CONF,.CTX,"desktop-home",.DATA,.ERR)
  QUIT
 SIGNIN(DEV,CONF,CTX,V,MSG,STATUS)
  NEW DATA,ERR
  IF V'="phone" SET V="desktop"
  IF MSG'="" SET DATA("error")=MSG
- IF V="phone",MSG["session cookie" SET DATA("compat")=1
+ ; Phone authentication always uses cookie-free forms.
  DO RENDER^MIO(.DEV,.CONF,.CTX,V_"-login",.DATA,.ERR,STATUS)
  QUIT
 REPLY(DEV,CONF,CTX,STATUS,MSG)

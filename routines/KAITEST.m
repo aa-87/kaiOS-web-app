@@ -1,5 +1,5 @@
 KAITEST ; Pure helper regression checks, run only in disposable environment
- NEW FAIL,R,REQ,S,T,U
+ NEW FAIL,R,REQ,S,T,U,A,B,D,L,C,E
  SET FAIL=0
  DO ASSERT($$NAME^KAIFILE("Song 01.mp3"),"filename",.FAIL)
  DO ASSERT('$$NAME^KAIFILE("../x"),"traversal",.FAIL)
@@ -23,7 +23,33 @@ KAITEST ; Pure helper regression checks, run only in disposable environment
  DO ASSERT($$SIZE^KAIFILE(1048576)="1.0 MB","size MB",.FAIL)
  DO ASSERT($$URL^KAIFILE("My Song.mp3")="My%20Song.mp3","download filename",.FAIL)
  ; Session/ticket helper coverage; disposable CI database only.
- SET S=$$ISSUE^KAIAUTH("phone","form")
+ SET A="testalice",B="testbob"
+ DO ASSERT($$CREATE^KAIACCT(A,"a long password 123"),"create alice",.FAIL)
+ DO ASSERT($$CREATE^KAIACCT(B,"another password 456"),"create bob",.FAIL)
+ DO ASSERT($$VERIFY^KAIACCT(A,"a long password 123"),"correct password",.FAIL)
+ DO ASSERT('$$VERIFY^KAIACCT(A,"another password 456"),"wrong password",.FAIL)
+ DO ASSERT('$$CREATE^KAIACCT(A,"another password 456"),"duplicate account",.FAIL)
+ SET ^KAI2("lib",A,"meta",1,"name")="Alice.mp3",^KAI2("lib",A,"meta",2,"name")="Alice2.mp3"
+ SET ^KAI2("lib",B,"meta",1,"name")="Bob.mp3",^KAI2("lib",B,"meta",3,"name")="Bob3.mp3"
+ DO LIST^KAIFILE(.REQ,.D,A)
+ DO ASSERT($GET(D("items",1,"name"))="Alice2.mp3","account listing",.FAIL)
+ DO ASSERT('$$OWNS^KAIFILE(A,3),"other account file denied",.FAIL)
+ SET L=$TRANSLATE($JUSTIFY("",200)," ","a")_".mp3"
+ DO ASSERT($$NAME^KAIFILE(L),"long filename",.FAIL)
+ DO ASSERT($$NAME^KAIFILE($CHAR(216,167,216,168)_".mp3"),"UTF8 name",.FAIL)
+ DO ASSERT('$$NAME^KAIFILE($CHAR(192,128)_".mp3"),"invalid UTF8",.FAIL)
+ DO ASSERT($$URL^KAIFILE($CHAR(216,167))="%D8%A7","UTF8 URL",.FAIL)
+ LOCK +^KAI2("pair"):2
+ IF $TEST DO
+ . DO ASSERT($$NEWCODE^KAIAUTH(A,$$NOW^KAIAUTH()),"alice code",.FAIL)
+ . DO ASSERT($$NEWCODE^KAIAUTH(B,$$NOW^KAIAUTH()),"bob code",.FAIL)
+ . LOCK -^KAI2("pair")
+ SET C=$GET(^KAI2("pair",A,"code")),E=$GET(^KAI2("pair",B,"code"))
+ DO ASSERT(C'=E,"unique codes",.FAIL)
+ SET S=$$REDEEM^KAIAUTH(C)
+ DO ASSERT($$ACCOUNT^KAIAUTH(S)=A,"pair account scope",.FAIL)
+ DO ASSERT($$REDEEM^KAIAUTH(C)="","single use code",.FAIL)
+ DO ASSERT($$ISSUE^KAICOMP(S,3)="","foreign ticket denied",.FAIL)
  DO ASSERT($$VALID^KAICOMP(S),"form session",.FAIL)
  SET REQ("hdr","cookie")="kai_session="_S
  DO ASSERT($$SESSION^KAIAUTH(.REQ)="","form token cannot become cookie session",.FAIL)
@@ -33,12 +59,13 @@ KAITEST ; Pure helper regression checks, run only in disposable environment
  SET U=$$ISSUE^KAICOMP(S,2)
  DO ASSERT('$$CHECK^KAICOMP(T,1),"replaced ticket",.FAIL)
  DO ASSERT($$CHECK^KAICOMP(U,2),"new ticket",.FAIL)
- SET ^KAI("ticket",U,"until")=$$NOW^KAIAUTH()
+ SET ^KAI2("ticket",U,"until")=$$NOW^KAIAUTH()
  DO ASSERT('$$CHECK^KAICOMP(U,2),"expired ticket",.FAIL)
- SET ^KAI("session",S,"until")=$$NOW^KAIAUTH()
+ SET ^KAI2("session",S,"until")=$$NOW^KAIAUTH()
  DO ASSERT('$$VALID^KAICOMP(S),"expired session",.FAIL)
- LOCK +^KAI("session"):2
- IF $TEST DO REVOKE^KAICOMP(S) LOCK -^KAI("session")
+ LOCK +^KAI2("session"):2
+ IF $TEST DO REVOKE^KAICOMP(S) LOCK -^KAI2("session")
+ KILL ^KAI2("lib",A),^KAI2("lib",B),^KAI2("account",A),^KAI2("account",B),^KAI2("pair",B),^KAI2("code",E)
  IF FAIL WRITE FAIL," failed",! ZHALT 1
  WRITE "Helper tests passed",!
  QUIT

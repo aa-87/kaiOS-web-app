@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>My files | Pocket Transfer</title><link rel="stylesheet" href="/public/phone.css"></head><body>
-<header>POCKET TRANSFER</header><main><p class="eyebrow connected">COMPATIBILITY MODE</p><h1>My music &amp; files</h1>
+<header>POCKET TRANSFER</header><main><p class="eyebrow connected">CONNECTED</p><h1>My music &amp; files</h1>
 <form action="/phone/compat" method="post"><input type="hidden" name="token" value="{{token}}"><input type="hidden" name="op" value="list"><label for="search">Find a file</label><input id="search" name="q" maxlength="60" value="{{q}}"><button type="submit">Search</button></form>
 {{#notice}}<p class="error">{{notice}}</p>{{/notice}}
 <ul class="files">{{#items}}<li><form action="/phone/compat" method="post"><input type="hidden" name="token" value="{{token}}"><input type="hidden" name="op" value="file"><input type="hidden" name="id" value="{{id}}"><button type="submit" class="file"><strong>{{name}}</strong><small>{{kind}} &middot; {{size}} &middot; Save &#8595;</small></button></form></li>{{/items}}</ul>
@@ -8,5 +8,5 @@
 {{#prev}}<form action="/phone/compat" method="post"><input type="hidden" name="token" value="{{token}}"><input type="hidden" name="op" value="list"><input type="hidden" name="q" value="{{q}}"><input type="hidden" name="page" value="{{prev}}"><button type="submit" class="secondary">Previous</button></form>{{/prev}}
 {{#next}}<form action="/phone/compat" method="post"><input type="hidden" name="token" value="{{token}}"><input type="hidden" name="op" value="list"><input type="hidden" name="q" value="{{q}}"><input type="hidden" name="page" value="{{next}}"><button type="submit" class="secondary">Next</button></form>{{/next}}
 <form action="/phone/compat" method="post"><input type="hidden" name="token" value="{{token}}"><input type="hidden" name="op" value="list"><button type="submit" class="secondary">Refresh files</button></form>
-<p class="muted">No cookies needed. Use these page buttons. Session lasts 30 minutes; closing this page may require pairing again.</p>
+<p class="muted">Use these page buttons. Session lasts 30 minutes; closing this page may require pairing again.</p>
 <form action="/phone/compat" method="post"><input type="hidden" name="token" value="{{token}}"><input type="hidden" name="op" value="logout"><button type="submit" class="secondary">Sign out</button></form></main></body></html>

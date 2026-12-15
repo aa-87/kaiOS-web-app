@@ -20,7 +20,7 @@ Supporting lines:
 
 **Tone:** Direct, practical, warm and enthusiastic. Short sentences. Describe user actions before implementation details.
 
-**Visual identity:** Navy #0d1026, purple #7951ef, mint #65efc1, yellow #ffe36d. Use the [workflow illustration](images/workflow.svg) for conceptual material. Capture actual desktop and phone screens for product demonstrations; label mockups as illustrations. Never show live credentials.
+**Visual identity:** Black #090909, red #be151f, white #fafafa. Use the [workflow illustration](images/workflow.svg) for conceptual material. Capture actual desktop and phone screens for product demonstrations; label mockups as illustrations. Never show live credentials.
 
 ## Who it is for
 
@@ -52,7 +52,7 @@ A bright, modern desktop dashboard. A compact phone interface made for direction
 
 ### Your music stays yours.
 
-Run your own server. Manage your own files. Download the recordings you have permission to transfer. Pocket Transfer is designed for a private personal workspace.
+Run your own server. Manage your own files. Download the recordings you have permission to transfer. Pocket Transfer is designed for a private account library.
 
 ## Short descriptions
 
@@ -134,3 +134,7 @@ Current: self-hosted, pure-M backend, SSR, eight-digit pairing, desktop upload, 
 Not current: external music catalog, universal compatibility, automatic conversion, multi-user cloud service, automatic SD-card management, resumable downloads.
 
 Independent project, not affiliated with KaiOS Technologies. Respect copyright and platform terms.
+
+## Pocket Transfer 2.0
+
+Your music. Your account. Your phone. Create a private library, upload files up to 100 MB and pair with eight digits. The black-and-red design keeps the phone experience simple. Multi-user features are undergoing acceptance testing; no paid service or universal device support is claimed.
