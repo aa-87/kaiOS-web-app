@@ -8,7 +8,7 @@ permissions:
 jobs:
   compile-and-test:
     runs-on: ubuntu-22.04
-    timeout-minutes: 180
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Checkout pinned MIOWS
@@ -45,7 +45,6 @@ jobs:
             "$ydb_dist/mumps" "$src" 2>&1 | tee "$work/compile.log"
             if grep -E '%(YDB|GTM)-[EF]-' "$work/compile.log"; then exit 1; fi
           done
-          yottadb -run BENCH^KAIPBKDF
           yottadb -run KAITEST 2>&1 | tee "$work/test.log"
           grep -Fx 'Helper tests passed' "$work/test.log"
           if grep -E 'FAIL:|%(YDB|GTM)-[EF]-' "$work/test.log"; then exit 1; fi

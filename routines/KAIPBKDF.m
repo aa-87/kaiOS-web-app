@@ -1,4 +1,4 @@
-KAIPBKDF ; Pure M PBKDF2-HMAC-SHA256, 32-byte derived key
+KAIPBKDF ; Legacy account verification only; pure M PBKDF2-HMAC-SHA256
  QUIT
 DERIVE(P,S,N)
  ; Reuse MIOSHA256 contexts so HMAC pads are compressed only once.
@@ -27,23 +27,3 @@ PRF(D,IC,OC)
  MERGE C=OC
  DO UPDATE^MIOSHA256(R,.C)
  QUIT $$FINAL^MIOSHA256(.C)
-READY()
- NEW OK
- IF $ZCHSET'="M" QUIT 0
- ; Initialize shared MIOSHA256 tables before serving HTTP.
- LOCK +^KAI2("sha-init"):10
- IF '$TEST QUIT 0
- SET OK=($$SHA256^MIOSHA256("abc")="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
- IF OK SET OK=($$DERIVE("password","salt",2)="ae4d0c95af6b46d32d0adff928f06dd02a303f8ef3c251dfd6e2d85a95474c43")
- LOCK -^KAI2("sha-init")
- QUIT OK
-BENCH
- ; Disposable database only. Warm-up excluded.
- NEW S,T,H,ELAPSED
- IF '$$READY() WRITE "Crypto self-test failed",! ZHALT 1
- SET S="0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
- SET T=$$NOW^KAIAUTH(),H=$$DERIVE("test-password",S,1000),ELAPSED=$$NOW^KAIAUTH()-T
- IF H'="ee0800878a2a13e63f7a9d41fe610953399928efba43d4db37db95c475fb2ba7" WRITE "KDF benchmark vector failed",! ZHALT 1
- WRITE "1000 iterations: ",ELAPSED," seconds (whole-second clock).",!
- WRITE "600000-iteration linear estimate: ",ELAPSED*600," seconds; measure actual login before deployment.",!
- QUIT

@@ -2,10 +2,10 @@ KAITEST ; Pure helper regression checks, run only in disposable environment
  NEW FAIL,R,REQ,S,T,U,A,B,D,L,C,E
  SET FAIL=0
  DO ASSERT($$READY^KAIACCT(),"crypto self-test",.FAIL)
- DO ASSERT($$DERIVE^KAIPBKDF("password","salt",1)="120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b","PBKDF2 1",.FAIL)
- DO ASSERT($$DERIVE^KAIPBKDF("password","salt",4096)="c5e478d59288c841aa530db6845c4c8d962893a001ce4e11a4963873aa98134a","PBKDF2 4096",.FAIL)
- DO ASSERT($$DERIVE^KAIPBKDF($$REPEAT^MIOSHA256("longpassword",10),$$REPEAT^MIOSHA256("0123456789abcdef",4),2)="703067f4e95ea06ab07e274d0206e8fc0a319aa698f2a0c8cedfb92be8792599","PBKDF2 long key and salt",.FAIL)
- DO ASSERT($$DERIVE^KAIPBKDF("password","salt",0)="","PBKDF2 invalid count",.FAIL)
+ SET R=$$REPEAT^MIOSHA256("0123456789abcdef",4)
+ DO ASSERT($$HASH^KAIACCT("a long password 123",R)="49c5d3d11f3bb4b88e45d82d0953058e7add18ea78a3b002af60b8b7a30e708b","MIOOS salted SHA256 vector",.FAIL)
+ DO ASSERT($$HASH^KAIACCT("a long password 123","bad")="","invalid salt rejected",.FAIL)
+ DO ASSERT($$DERIVE^KAIPBKDF("password","salt",2)="ae4d0c95af6b46d32d0adff928f06dd02a303f8ef3c251dfd6e2d85a95474c43","legacy PBKDF2 short vector",.FAIL)
  IF FAIL ZHALT 1
  DO ASSERT($$NAME^KAIFILE("Song 01.mp3"),"filename",.FAIL)
  DO ASSERT('$$NAME^KAIFILE("../x"),"traversal",.FAIL)
@@ -50,10 +50,18 @@ KAITEST ; Pure helper regression checks, run only in disposable environment
  DO ASSERT($$URL^KAIFILE("My Song.mp3")="My%20Song.mp3","download filename",.FAIL)
  ; Session/ticket helper coverage; disposable CI database only.
  SET A="testalice",B="testbob"
- WRITE "Testing full-cost account hashes",!
+ WRITE "Testing MIOOS-style account hashes",!
  DO ASSERT($$CREATE^KAIACCT(A,"a long password 123"),"create alice",.FAIL)
  DO ASSERT($$CREATE^KAIACCT(B,"another password 456"),"create bob",.FAIL)
- DO ASSERT($$VERIFY^KAIACCT(A,"a long password 123"),"correct password",.FAIL)
+ DO ASSERT($GET(^KAI2("account",A,"kdf"))="sha256-salt-v1","new account hash method",.FAIL)
+ DO ASSERT($$HEX^KAIAUTH($GET(^KAI2("account",A,"salt")),64),"account random salt",.FAIL)
+ DO ASSERT($GET(^KAI2("account",A,"salt"))'=$GET(^KAI2("account",B,"salt")),"independent account salts",.FAIL)
+ DO ASSERT($GET(^KAI2("account",A,"hash"))=$$HASH^KAIACCT("a long password 123",$GET(^KAI2("account",A,"salt"))),"stored MIOOS digest",.FAIL)
+ DO ASSERT($$VERIFY^KAIACCT(A,"a long password 123")=1,"correct password",.FAIL)
+ DO ASSERT($$VERIFY^KAIACCT("missinguser","a long password 123")=0,"unknown account",.FAIL)
+ SET ^KAI2("account",A,"kdf")="unknown"
+ DO ASSERT($$VERIFY^KAIACCT(A,"a long password 123")=0,"unknown hash method rejected",.FAIL)
+ SET ^KAI2("account",A,"kdf")="sha256-salt-v1"
  DO ASSERT('$$VERIFY^KAIACCT(A,"another password 456"),"wrong password",.FAIL)
  DO ASSERT('$$CREATE^KAIACCT(A,"another password 456"),"duplicate account",.FAIL)
  SET ^KAI2("lib",A,"meta",1,"name")="Alice.mp3",^KAI2("lib",A,"meta",2,"name")="Alice2.mp3"

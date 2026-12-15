@@ -1,6 +1,6 @@
 # Architecture — 2.0
 
-MIOWS handles HTTP; MIOTPL renders desktop and compact phone HTML. The business logic remains MUMPS. KAIPBKDF implements PBKDF2-HMAC-SHA256 with 600,000 iterations in M, reusing precomputed inner and outer SHA-256 contexts from MIOWS MIOSHA256 (also used in MIOOS). YottaDB's built-in $ZBITXOR combines byte strings prefixed with the unused-bit count. The stored KDF identifier, ASCII hex salt bytes and lowercase hex digest remain compatible by design. Passwords are counted byte strings, not shell arguments. Random salts and tokens are obtained from the OS. No plaintext password storage.
+MIOWS handles HTTP; MIOTPL renders desktop and phone HTML. All application logic remains MUMPS. New accounts use the MIOOS formula SHA256(salt + colon + password), via MIOSHA256, with a securely generated 32-byte random salt. The stored method is sha256-salt-v1. Existing PBKDF2 accounts retain their original verification path and convert only after successful authentication; the first login may still be slow. No account or library data is deleted. Single-pass salted SHA-256 is weaker against offline password cracking and should be limited to private testing; adopt an audited password KDF before public or commercial deployment.
 
 ## State
 

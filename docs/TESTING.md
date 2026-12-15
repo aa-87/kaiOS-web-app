@@ -1,6 +1,6 @@
 # Testing — 2.0
 
-CI checks uploader JS syntax, compiles application routines, runs a 1000-iteration KDF benchmark and executes KAITEST in an isolated M-mode database. Known-answer PBKDF2 vectors and full-cost account tests are included. No custom native build is needed. Full-cost tests may take much longer; CI timeout is 180 minutes. Run locally only in a disposable M-mode environment.
+CI checks uploader JS syntax, compiles routines and runs KAITEST in an isolated M-mode database with a 15-minute timeout. Tests cover an independently calculated salted SHA-256 vector, salt validation, stored digest, distinct salts, correct and wrong passwords, and unknown hash methods. A short legacy PBKDF2 vector is retained; full-cost legacy migration requires separate acceptance testing.
 
 ## Acceptance checks
 

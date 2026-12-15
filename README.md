@@ -37,7 +37,7 @@ The new version does not require KAI_OWNER_KEY or KAI_SECRET_KEY. It stores new 
 | File limit | 100 MB (100,000,000 bytes) |
 | Default account allowance | 500 MB, 100 files |
 | Filenames | Up to 255 UTF-8 bytes, including Arabic; unsafe path/control characters and dollar signs rejected |
-| Passwords | Random salt, PBKDF2-HMAC-SHA256 with 600,000 iterations using pure M and MIOWS MIOSHA256 |
+| Passwords | MIOOS-style salted SHA-256 via MIOSHA256 |
 | Sessions | Desktop 7 days; phone 30 minutes; ticket up to 5 minutes and bounded by session |
 | Search | Uploaded filenames only |
 
@@ -51,4 +51,4 @@ The new accounts and authorization paths require CI and end-to-end verification.
 
 ## Password hashing and upgrades
 
-The C helper has been removed. The KDF identifier, ASCII salt encoding, 600,000 iterations and digest format are unchanged; no password reset or library migration is intended. Pure M password hashing may be much slower than the former helper. Run `yottadb -run BENCH^KAIPBKDF` in a disposable database and verify actual login latency and proxy timeouts before deployment. One concurrent HTTP password hash is permitted. Do not expose public signup until performance and security acceptance tests pass.
+New accounts use the MIOOS formula SHA256(salt + colon + password), via MIOSHA256, with a securely generated 32-byte random salt. The stored method is sha256-salt-v1. Existing PBKDF2 accounts retain their original verification path and convert only after successful authentication; the first login may still be slow. No account or library data is deleted. Single-pass salted SHA-256 is weaker against offline password cracking and should be limited to private testing; adopt an audited password KDF before public or commercial deployment.

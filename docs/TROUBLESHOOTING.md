@@ -1,7 +1,7 @@
 # Troubleshooting — 2.0
 
 - Startup says password self-test failed: verify M mode, the pinned MIOWS routine path and the dedicated database. No crypto build is required. Do not bypass hashing.
-- Signup/login slow: run BENCH^KAIPBKDF in a disposable database and measure actual login. Pure M PBKDF2 is CPU-intensive; account service busy means another hash is in progress. Verify timeouts before opening registration.
+- Signup/login slow: new accounts use MIOOS-style salted SHA-256. Only old PBKDF2 accounts execute the former slow derivation for their first successful login. No native helper is required.
 - Cannot sign in: create a new account; legacy owner key and old sessions no longer work. Check username/password rules and throttling.
 - Phone code fails: generate a fresh code in the intended account. Codes are single-use, expire in five minutes and preserve leading zeros. Phone pairing no longer depends on cookies; desktop login still does.
 - Library empty: verify the correct account, server and database. Old ^KAI files are not migrated into ^KAI2.

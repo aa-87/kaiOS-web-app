@@ -17,11 +17,17 @@ PASS(P)
  FOR I=1:1:$ZLENGTH(P) SET B=$ZASCII(P,I) IF (B<32)!(B=127) SET OK=0
  QUIT OK
 HASH(P,S)
- ; Keep ASCII hex salt bytes, iteration count and digest format unchanged.
+ ; Same digest formula as MIOOS PW(SALT,PASSWORD).
  IF '$$HEX^KAIAUTH(S,64) QUIT ""
- QUIT $$DERIVE^KAIPBKDF(P,S,600000)
+ QUIT $$SHA256^MIOSHA256(S_":"_P)
 READY()
- QUIT $$READY^KAIPBKDF()
+ NEW OK
+ IF $ZCHSET'="M" QUIT 0
+ LOCK +^KAI2("sha-init"):10
+ IF '$TEST QUIT 0
+ SET OK=($$SHA256^MIOSHA256("abc")="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+ LOCK -^KAI2("sha-init")
+ QUIT OK
 
 SAME(REQ)
  ; Browser Fetch Metadata reflects the public origin, even behind a proxy.
@@ -60,20 +66,46 @@ CREATE(A,P)
  IF $$EXISTS(A) LOCK -^KAI2("account",A) QUIT 0
  TSTART ():SERIAL
  SET ^KAI2("account",A,"salt")=S,^KAI2("account",A,"hash")=H
- SET ^KAI2("account",A,"kdf")="pbkdf2-sha256-600000",^KAI2("account",A,"quota")=500000000
+ SET ^KAI2("account",A,"kdf")="sha256-salt-v1",^KAI2("account",A,"quota")=500000000
  TCOMMIT
  LOCK -^KAI2("account",A)
  QUIT 1
 VERIFY(A,P)
- NEW S,H,E
+ NEW S,H,E,K
  IF '$$USER(A)!'$$PASS(P) QUIT 0
  SET S=$GET(^KAI2("account",A,"salt"),"0000000000000000000000000000000000000000000000000000000000000000")
- SET E=$GET(^KAI2("account",A,"hash"))
+ SET E=$GET(^KAI2("account",A,"hash")),K=$GET(^KAI2("account",A,"kdf"))
+ IF '$$HEX^KAIAUTH(S,64) QUIT 0
+ IF K="pbkdf2-sha256-600000" QUIT $$LEGACY(A,P,S,E)
  SET H=$$HASH(P,S)
  IF H="" QUIT 0
  IF '$$EXISTS(A) QUIT 0
- IF $GET(^KAI2("account",A,"kdf"))'="pbkdf2-sha256-600000" QUIT 0
+ IF K'="sha256-salt-v1" QUIT 0
  QUIT $$EQUAL^KAIAUTH(H,E)
+LEGACY(A,P,S,E)
+ ; Old accounts only. Verify before replacing the stored digest.
+ ; -1 indicates busy; never treat it as authentication success.
+ NEW H,NS,NH,OK
+ IF '$$HEX^KAIAUTH(E,64) QUIT 0
+ LOCK +^KAI2("kdf"):0
+ IF '$TEST QUIT -1
+ SET H=$$DERIVE^KAIPBKDF(P,S,600000)
+ LOCK -^KAI2("kdf")
+ IF H="" QUIT 0
+ IF '$$EQUAL^KAIAUTH(H,E) QUIT 0
+ SET NS=$$RANDOM^KAIAUTH(),NH=$$HASH(P,NS)
+ IF NH="" QUIT -1
+ LOCK +^KAI2("account",A):2
+ IF '$TEST QUIT -1
+ SET OK=0
+ IF $GET(^KAI2("account",A,"kdf"))="pbkdf2-sha256-600000",$GET(^KAI2("account",A,"salt"))=S,$GET(^KAI2("account",A,"hash"))=E DO
+ . TSTART ():SERIAL
+ . SET ^KAI2("account",A,"salt")=NS,^KAI2("account",A,"hash")=NH,^KAI2("account",A,"kdf")="sha256-salt-v1"
+ . TCOMMIT
+ . SET OK=1
+ LOCK -^KAI2("account",A)
+ QUIT OK
+
 SIGNUP(DEV,CONF,REQ,CTX)
  DO PAGE(.DEV,.CONF,.CTX,"",200)
  QUIT
@@ -90,10 +122,7 @@ REGISTER(DEV,CONF,REQ,CTX)
  SET A=$$LOW^MIOHTTP($GET(F("username"))),P=$GET(F("password"))
  IF '$$USER(A)!'$$PASS(P) DO PAGE(.DEV,.CONF,.CTX,"Use 3-32 username characters and a 12-128 byte password.",400) QUIT
  IF '$$RATE("signup","global",20,60) DO PAGE(.DEV,.CONF,.CTX,"Try again shortly.",429) QUIT
- LOCK +^KAI2("kdf"):0
- IF '$TEST DO PAGE(.DEV,.CONF,.CTX,"Account service busy. Try again shortly.",503) QUIT
  SET OK=$$CREATE(A,P)
- LOCK -^KAI2("kdf")
  IF 'OK DO PAGE(.DEV,.CONF,.CTX,"Unable to create account. Choose another username or try again.",400) QUIT
  DO REDIRECT^MIO(.DEV,.CONF,.CTX,"/desktop")
  QUIT
