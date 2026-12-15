@@ -13,3 +13,5 @@ CI checks uploader JS syntax, compiles application routines, runs a 1000-iterati
 - Verify HTTPS, Secure desktop cookies, no-store, no-referrer, no credentials/tickets in logs, throttles, cross-site requests and resource limits.
 
 Helper tests are not equivalent to full HTTP or physical-device acceptance. Do not expose to untrusted public users until those checks and security review pass.
+
+- Signup and login with same-origin Fetch Metadata and an opaque Origin or rewritten upstream Host; reject cross-site and same-site submissions, and verify legacy Origin matching and missing-header compatibility. Exercise the actual form in a desktop browser behind the deployment proxy. Check that ticket pages still use no-referrer.

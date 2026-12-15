@@ -63,7 +63,7 @@ LOGIN(DEV,CONF,REQ,CTX)
  IF '$$FORM(.REQ,.F) DO SIGNIN^KAIAPP(.DEV,.CONF,.CTX,V,"Invalid form.",400) QUIT
  IF $GET(F("view"))="phone" SET V="phone"
  IF $GET(F("view"))="desktop" SET V="desktop"
- IF '$$SAME^KAIACCT(.REQ) DO SIGNIN^KAIAPP(.DEV,.CONF,.CTX,V,"Invalid request.",400) QUIT
+ IF '$$SAME^KAIACCT(.REQ) DO SIGNIN^KAIAPP(.DEV,.CONF,.CTX,V,"Request origin not accepted. Open the site directly and try again.",400) QUIT
  IF V="phone" DO  QUIT
  . SET KEY=$GET(F("key"))
  . IF (KEY'?8N)!$DATA(F("key",0)) DO SIGNIN^KAIAPP(.DEV,.CONF,.CTX,V,"Enter all 8 digits.",400) QUIT

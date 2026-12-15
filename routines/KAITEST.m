@@ -25,6 +25,26 @@ KAITEST ; Pure helper regression checks, run only in disposable environment
  SET REQ("hdr","user-agent")="Mozilla/5.0 Chrome/150"
  DO ASSERT($$VIEW^KAIAPP(.REQ,"")="desktop","desktop routing",.FAIL)
  DO ASSERT($$VIEW^KAIAPP(.REQ,"phone")="phone","manual phone",.FAIL)
+ ; Public browser origin may differ from the proxy's upstream Host header.
+ KILL REQ
+ SET REQ("hdr","host")="127.0.0.1:9080",REQ("hdr","origin")="null",REQ("hdr","sec-fetch-site")="same-origin"
+ DO ASSERT($$SAME^KAIACCT(.REQ),"same-origin null referrer",.FAIL)
+ SET REQ("hdr","origin")="https://pocket.example"
+ DO ASSERT($$SAME^KAIACCT(.REQ),"same-origin behind proxy",.FAIL)
+ SET REQ("hdr","sec-fetch-site")="cross-site"
+ DO ASSERT('$$SAME^KAIACCT(.REQ),"cross-site request rejected",.FAIL)
+ SET REQ("hdr","sec-fetch-site")="same-site"
+ DO ASSERT('$$SAME^KAIACCT(.REQ),"cross-origin sibling rejected",.FAIL)
+ KILL REQ("hdr","sec-fetch-site")
+ SET REQ("hdr","host")="pocket.example"
+ DO ASSERT($$SAME^KAIACCT(.REQ),"legacy matching origin",.FAIL)
+ SET REQ("hdr","origin")="https://other.example"
+ DO ASSERT('$$SAME^KAIACCT(.REQ),"legacy foreign origin rejected",.FAIL)
+ SET REQ("hdr","origin")="null"
+ DO ASSERT('$$SAME^KAIACCT(.REQ),"unverified opaque origin rejected",.FAIL)
+ KILL REQ("hdr","origin")
+ DO ASSERT($$SAME^KAIACCT(.REQ),"legacy no origin header",.FAIL)
+ KILL REQ
  DO ASSERT($$SIZE^KAIFILE(1024)="1.0 KB","size KB",.FAIL)
  DO ASSERT($$SIZE^KAIFILE(1048576)="1.0 MB","size MB",.FAIL)
  DO ASSERT($$URL^KAIFILE("My Song.mp3")="My%20Song.mp3","download filename",.FAIL)
